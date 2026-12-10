@@ -1,0 +1,26 @@
+# Dependencies
+/node_modules/
+
+# Build output
+/.next/
+/out/
+/build/
+/coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local Codex instructions and references
+AGENTS.md
+AGENTS.override.md
+.codex/
+.agents/
+
+# Local configuration and secrets
+.env*
+!.env.example
+/.vercel/
+*.pem
+
+# Logs and local files
+npm-debug.log*
+.DS_Store
