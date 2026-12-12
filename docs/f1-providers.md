@@ -33,3 +33,5 @@ OpenF1 uses the free `/v1` historical REST API from the 2023 season onward. Deta
 Per-process sliding windows enforce the providers’ unauthenticated limits, currently 4 requests per second and 500 per hour for Jolpica and 3 per second and 30 per minute for OpenF1. Separate serverless instances may share an IP quota and need a shared cache or quota coordinator before high-volume use. Each request attempt has an eight-second timeout. Transient failures get at most two retries with backoff. The client honours `Retry-After` and surfaces the error when the required delay exceeds its wait budget. Callers receive `F1ProviderError` with provider, endpoint, error code, and HTTP status or retry delay when available. See [Jolpica rate limits](https://github.com/jolpica/jolpica-f1/blob/main/docs/rate_limits.md) and [OpenF1 free-tier limits](https://openf1.org/).
 
 The optional local-only synthetic tests can be run with `node --test tests/*.test.mts` on Node.js 24. The fixtures use no network calls or credentials.
+
+The [database import guide](neon.md) covers how Jolpica seasons and sprint classifications, and OpenF1 historical session data, are stored.

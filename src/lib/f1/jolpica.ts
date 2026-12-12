@@ -190,6 +190,9 @@ export function createJolpicaClient(options?: ClientOptions) {
   }
 
   return {
+    getSeasons: () => collect("seasons/", "SeasonTable", "Seasons", (value, path) => [
+      integerString(record(value, path).season, `${path}.season`),
+    ]),
     getCalendar: async (season: number) =>
       collect(seasonPath(season, "races"), "RaceTable", "Races", (row, path) => [race(row, path)]),
     getDrivers: async (season: number) =>
@@ -198,6 +201,8 @@ export function createJolpicaClient(options?: ClientOptions) {
       collect(seasonPath(season, "constructors"), "ConstructorTable", "Constructors", (row, path) => [constructor(row, path)]),
     getRaceResults: async (season: number, round?: number) =>
       collect(seasonPath(season, "results", round), "RaceTable", "Races", groupedRows("Results", result)),
+    getSprintResults: async (season: number, round: number) =>
+      collect(seasonPath(season, "sprint", round), "RaceTable", "Races", groupedRows("SprintResults", result)),
     getDriverStandings: async (season: number, round?: number) =>
       collect(seasonPath(season, "driverstandings", round), "StandingsTable", "StandingsLists",
         groupedRows("DriverStandings", driverStanding)),

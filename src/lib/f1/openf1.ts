@@ -188,6 +188,14 @@ export function createOpenF1Client(options?: ClientOptions) {
       throw new F1ProviderError(source, endpoint, "invalid-input", "Provide a nonnegative numeric driver number");
     }
     const session = await getHistoricalSession(sessionKey);
+    return readSessionData(endpoint, parse, session, driverNumber, window);
+  }
+
+  function readSessionData<T extends SessionRow>(
+    endpoint: string, parse: SessionParser<T>, session: HistoricalSession, driverNumber?: number,
+    window?: { from: string; to: string },
+  ) {
+    const { sessionKey } = session;
     const url = new URL(`${endpoint}?session_key=${sessionKey}`, base);
     if (driverNumber !== undefined) url.searchParams.set("driver_number", String(driverNumber));
     if (window) {
@@ -222,9 +230,20 @@ export function createOpenF1Client(options?: ClientOptions) {
     return getSessionData(endpoint, parse, query.sessionKey, query.driverNumber, { from, to });
   }
 
+  async function getHistoricalSessionData(sessionKey: number) {
+    const session = await getHistoricalSession(sessionKey);
+    const laps = await readSessionData("laps", lap, session);
+    const stints = await readSessionData("stints", stint, session);
+    const pits = await readSessionData("pit", pitStop, session);
+    const conditions = await readSessionData("weather", weather, session);
+    const messages = await readSessionData("race_control", raceControl, session);
+    return { session, laps, stints, pits, conditions, messages };
+  }
+
   return {
     getSessions,
     getHistoricalSession,
+    getHistoricalSessionData,
     getLaps: (sessionKey: number, driverNumber?: number) => getSessionData("laps", lap, sessionKey, driverNumber),
     getStints: (sessionKey: number, driverNumber?: number) => getSessionData("stints", stint, sessionKey, driverNumber),
     getPitStops: (sessionKey: number, driverNumber?: number) => getSessionData("pit", pitStop, sessionKey, driverNumber),
