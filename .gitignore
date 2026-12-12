@@ -9,6 +9,9 @@
 *.tsbuildinfo
 next-env.d.ts
 
+# Local tests
+/tests/
+
 # Local Codex instructions and references
 AGENTS.md
 AGENTS.override.md
