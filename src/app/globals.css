@@ -53,35 +53,33 @@
 }
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 
-  --radius: 0.625rem;
-  --brand: #8a341e;
-  --background: #efe9dd;
-  --backdrop-copper: #eab69a;
-  --backdrop-petrol: #a9c9cc;
-  --foreground: #211f1b;
-  --card: #f5eee3;
+  --radius: 0.75rem;
+  --brand: #ff7866;
+  --background: #111113;
+  --foreground: #f7f7fa;
+  --card: #19191d;
   --card-foreground: var(--foreground);
   --popover: var(--card);
   --popover-foreground: var(--foreground);
-  --primary: #8a341e;
-  --primary-foreground: #fff;
-  --secondary: #ece8df;
+  --primary: #ff7866;
+  --primary-foreground: #211110;
+  --secondary: #212125;
   --secondary-foreground: var(--foreground);
-  --muted: #eae5da;
-  --muted-foreground: #54493f;
-  --accent: #f5e5dc;
+  --muted: #2b2b31;
+  --muted-foreground: #b7b7c1;
+  --accent: #361f20;
   --accent-foreground: var(--primary);
-  --destructive: #b42318;
-  --border: #bcb5a6;
-  --input: #bcb5a6;
+  --destructive: #ff8a83;
+  --border: #33333a;
+  --input: #54545c;
   --ring: var(--primary);
-  --chart-1: #8a341e;
-  --chart-2: #25836e;
-  --chart-3: #4e79c5;
-  --chart-4: #88629e;
-  --chart-5: #a87331;
+  --chart-1: #ff7866;
+  --chart-2: #63bca5;
+  --chart-3: #7f9fda;
+  --chart-4: #b296ca;
+  --chart-5: #daa563;
   --sidebar: var(--card);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
@@ -90,31 +88,6 @@
   --sidebar-accent-foreground: var(--accent-foreground);
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
-}
-
-.dark {
-  color-scheme: dark;
-
-  --brand: #ff946f;
-  --background: #141d23;
-  --backdrop-copper: #59362e;
-  --backdrop-petrol: #254d59;
-  --foreground: #f5f1e9;
-  --card: #212d34;
-  --primary: #ff946f;
-  --primary-foreground: #241a15;
-  --secondary: #262420;
-  --muted: #2d373b;
-  --muted-foreground: #c5c7c3;
-  --accent: #3a2a23;
-  --destructive: #ff8a83;
-  --border: #43535a;
-  --input: #52626a;
-  --chart-1: #ff946f;
-  --chart-2: #63bca5;
-  --chart-3: #7f9fda;
-  --chart-4: #b296ca;
-  --chart-5: #daa563;
 }
 
 @layer base {
@@ -128,11 +101,6 @@
 
   body {
     @apply bg-background text-foreground;
-    background-image:
-      radial-gradient(ellipse 69% 84% at 90% 3%, var(--backdrop-petrol), transparent 78%),
-      radial-gradient(ellipse 73% 90% at 6% 7%, var(--backdrop-copper), transparent 74%);
-    background-repeat: no-repeat;
-    background-size: 100% max(46rem, 100svh);
   }
 
   :where(a, button, select):focus-visible {
@@ -142,39 +110,14 @@
 }
 
 .content-width {
-  width: min(100% - 2rem, 72rem);
+  width: min(100% - 2rem, 78rem);
   margin-inline: auto;
 }
 
 @media (min-width: 48rem) {
   .content-width {
-    width: min(100% - 4rem, 72rem);
+    width: min(100% - 4rem, 78rem);
   }
-}
-
-.race-feature {
-  display: grid;
-  gap: clamp(1.25rem, 2.5vw, 2rem);
-  align-items: center;
-  padding-block: 1rem;
-  border-block: 1px solid var(--border);
-}
-
-@media (min-width: 36rem) {
-  .race-feature {
-    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.15fr);
-    min-height: 17rem;
-    padding-block: 1.25rem;
-  }
-}
-
-.livery-art {
-  background-color: color-mix(in srgb, var(--livery-color) 28%, #121922);
-  background-image: radial-gradient(
-    ellipse at 50% 25%,
-    color-mix(in srgb, var(--livery-color) 68%, #172538),
-    transparent 75%
-  );
 }
 
 .circuit-trace {
@@ -191,11 +134,6 @@
   place-items: center;
   color: var(--primary);
   background-color: var(--muted);
-  background-image:
-    linear-gradient(to right, var(--border) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--border) 1px, transparent 1px);
-  background-size: 1rem 1rem;
-  background-position: center;
 }
 
 .circuit-plate .circuit-trace {

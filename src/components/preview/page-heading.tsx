@@ -8,9 +8,9 @@ type PageHeadingProps = {
 
 export function PageHeading({ title, description, showSeason = true }: PageHeadingProps) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-x-3 gap-y-3 sm:mb-6">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-3 sm:mb-7">
       <div>
-        <h1 className="text-2xl leading-tight font-semibold tracking-tight sm:text-[1.75rem]">
+        <h1 className="text-3xl leading-none font-bold tracking-tight sm:text-4xl">
           {title}
         </h1>
         {description && (

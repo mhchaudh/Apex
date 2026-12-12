@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { ThemeProvider } from "next-themes";
 import { PreviewSeasonProvider } from "@/components/preview/preview-season";
 import { AppShell } from "@/components/shell/app-shell";
 import "@fontsource/ibm-plex-sans/latin-400.css";
 import "@fontsource/ibm-plex-sans/latin-500.css";
 import "@fontsource/ibm-plex-sans/latin-600.css";
+import "@fontsource/ibm-plex-sans/latin-700.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
 import "@fontsource/barlow-condensed/latin-700.css";
 import "@fontsource/barlow-condensed/latin-700-italic.css";
@@ -22,13 +22,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="antialiased" suppressHydrationWarning>
+    <html lang="en" className="dark antialiased">
       <body>
-        <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
-          <PreviewSeasonProvider>
-            <AppShell>{children}</AppShell>
-          </PreviewSeasonProvider>
-        </ThemeProvider>
+        <PreviewSeasonProvider>
+          <AppShell>{children}</AppShell>
+        </PreviewSeasonProvider>
       </body>
     </html>
   );

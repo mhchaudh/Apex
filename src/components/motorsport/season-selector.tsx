@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 
 type SeasonSelectorProps = {
   seasons: readonly { id: string; label: string }[];
@@ -8,16 +8,12 @@ type SeasonSelectorProps = {
 
 export function SeasonSelector({ seasons, value, onChange }: SeasonSelectorProps) {
   return (
-    <label className="relative isolate inline-flex w-fit items-center">
-      <CalendarDays
-        aria-hidden="true"
-        className="pointer-events-none absolute left-3 size-3.5 text-muted-foreground"
-      />
-      <span className="sr-only">Season</span>
+    <div className="relative isolate inline-flex w-fit items-center">
       <select
+        aria-label="Season"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-9 appearance-none rounded-lg border bg-card pr-8 pl-8 text-xs font-medium transition-colors hover:border-muted-foreground/50"
+        className="h-10 appearance-none rounded-md border bg-card pr-8 pl-3 text-sm font-medium transition-colors hover:border-muted-foreground/50"
       >
         {seasons.map(({ id, label }) => (
           <option key={id} value={id}>{label}</option>
@@ -27,6 +23,6 @@ export function SeasonSelector({ seasons, value, onChange }: SeasonSelectorProps
         aria-hidden="true"
         className="pointer-events-none absolute right-2.5 size-3.5 text-muted-foreground"
       />
-    </label>
+    </div>
   );
 }

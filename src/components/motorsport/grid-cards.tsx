@@ -70,7 +70,7 @@ export function TeamCard({ team, detail, points, className, heading: Heading = "
     <Card className={cn("flex min-h-14 items-center gap-3 px-4 py-2.5", className)}>
       <TeamDot team={team} />
       <div className="min-w-0 flex-1">
-        <Heading className={Heading === "h2" ? "font-display text-2xl font-bold" : "text-sm font-semibold"}>
+        <Heading className={Heading === "h2" ? "text-xl font-bold tracking-tight" : "text-sm font-semibold"}>
           {team.name}
         </Heading>
         <p className="mt-0.5 text-xs text-muted-foreground">{detail}</p>

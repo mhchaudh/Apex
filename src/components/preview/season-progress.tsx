@@ -10,8 +10,8 @@ export function SeasonProgress() {
 
   return (
     <section aria-labelledby="season-progress-title" className="border-t pt-4">
-      <h2 id="season-progress-title" className="text-base font-semibold">Season progress</h2>
-      <p className="mt-3 flex items-baseline gap-2">
+      <h2 id="season-progress-title" className="text-sm font-semibold">Season progress</h2>
+      <p className="mt-1 flex items-baseline gap-2">
         <span className="font-mono text-base font-medium">{completed} / {total}</span>
         <span className="text-xs text-muted-foreground">weekends complete</span>
       </p>
@@ -26,7 +26,7 @@ export function SeasonProgress() {
         {season.races.map(({ id, status }) => (
           <span
             key={id}
-            className={cn("h-1 flex-1 bg-muted", status === "completed" && "bg-primary")}
+            className={cn("h-1.5 flex-1 rounded-full bg-muted", status === "completed" && "bg-primary")}
           />
         ))}
       </div>

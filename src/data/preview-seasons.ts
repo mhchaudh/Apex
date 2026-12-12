@@ -8,6 +8,7 @@ export type Race = {
   month: string;
   status: "upcoming" | "completed";
   circuitArtwork?: string;
+  coverArtwork?: string;
 };
 
 export type Team = {
@@ -38,21 +39,21 @@ const aurora: Team = {
   id: "aurora",
   name: "Aurora Racing",
   color: "#25836e",
-  carArtwork: "/images/cars/aurora.webp",
+  carArtwork: "/images/cars/aurora-studio.webp",
 };
 
 const veloce: Team = {
   id: "veloce",
   name: "Veloce GP",
   color: "#d85c48",
-  carArtwork: "/images/cars/veloce.webp",
+  carArtwork: "/images/cars/veloce-studio.webp",
 };
 
 const meridian: Team = {
   id: "meridian",
   name: "Meridian Motorsport",
   color: "#4e79c5",
-  carArtwork: "/images/cars/meridian.webp",
+  carArtwork: "/images/cars/meridian-studio.webp",
 };
 
 const teams = [aurora, veloce, meridian];
@@ -80,6 +81,7 @@ const races: Race[] = [
     month: "May",
     status: "upcoming",
     circuitArtwork: "/images/circuits/harbour-perspective.webp",
+    coverArtwork: "/images/circuits/harbour-race.webp",
   },
   { id: "highland", name: "Highland Grand Prix", circuit: "Highland Ring", location: "Alpine Vale", round: 5, days: "16–18", month: "May", status: "upcoming" },
   { id: "coastal", name: "Coastal Grand Prix", circuit: "Coastal Circuit", location: "Côte de Brise", round: 6, days: "23–25", month: "May", status: "upcoming" },

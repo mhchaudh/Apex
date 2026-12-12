@@ -24,7 +24,7 @@ function PreviewList({
   return (
     <section aria-label={title}>
       <div className="flex min-h-9 items-center justify-between gap-3 pb-2">
-        <h2 className="text-base font-semibold">{title}</h2>
+        <h2 className="text-lg leading-tight font-bold tracking-tight">{title}</h2>
         {link && (
           <Link
             href={link.href}
@@ -48,8 +48,8 @@ export function HomeOverview() {
   const leadingTeam = leaders[0]?.team;
 
   return (
-    <div className="grid gap-y-7 lg:grid-cols-[minmax(0,1.68fr)_minmax(0,1fr)] lg:gap-x-8">
-      <div className="lg:col-start-1 lg:row-start-1">
+    <div className="grid items-start gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="lg:col-start-1 lg:row-span-2">
         {nextRace ? (
           <FeaturedRace race={nextRace} />
         ) : (
@@ -60,7 +60,7 @@ export function HomeOverview() {
         )}
       </div>
 
-      <aside className="space-y-5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-l lg:pl-8">
+      <div className="lg:col-start-2 lg:row-start-1">
         <PreviewList
           title={nextRace ? "Upcoming rounds" : "Completed rounds"}
           link={{ href: "/calendar", label: "Full calendar" }}
@@ -74,20 +74,10 @@ export function HomeOverview() {
             />
           ))}
         </PreviewList>
-
-        {leadingTeam && (
-          <PreviewList title="Grid spotlight" link={{ href: "/grid", label: "Full grid" }}>
-            <figure>
-              <CarArtwork team={leadingTeam} />
-              <figcaption className="mt-2 text-xs text-muted-foreground">{leadingTeam.name}</figcaption>
-            </figure>
-          </PreviewList>
-        )}
-
         <SeasonProgress />
-      </aside>
+      </div>
 
-      <div className="lg:col-start-1 lg:row-start-2">
+      <div className="lg:col-start-1 lg:row-start-3">
         <PreviewList
           title="Driver standings"
           link={{ href: "/standings", label: "Full standings" }}
@@ -97,6 +87,17 @@ export function HomeOverview() {
           ))}
         </PreviewList>
       </div>
+
+      {leadingTeam && (
+        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-2">
+          <PreviewList title="Grid spotlight" link={{ href: "/grid", label: "Full grid" }}>
+            <figure>
+              <CarArtwork team={leadingTeam} />
+              <figcaption className="mt-2 text-base font-semibold">{leadingTeam.name}</figcaption>
+            </figure>
+          </PreviewList>
+        </div>
+      )}
     </div>
   );
 }
@@ -171,7 +172,7 @@ export function GridOverview() {
   const { season } = usePreviewSeason();
 
   return (
-    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
       {season.teams.map((team) => {
         const drivers = season.drivers.filter((driver) => driver.team.id === team.id);
 

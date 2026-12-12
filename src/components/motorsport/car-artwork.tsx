@@ -1,19 +1,15 @@
 import Image from "next/image";
-import type { CSSProperties } from "react";
 import type { Team } from "@/data/preview-seasons";
 
 export function CarArtwork({ team }: { team: Team }) {
   return (
-    <div
-      className="livery-art relative aspect-[2.2] overflow-hidden rounded-lg"
-      style={{ "--livery-color": team.color } as CSSProperties}
-    >
+    <div className="relative aspect-[3/2] overflow-hidden rounded-xl bg-[#242426]">
       <Image
         src={team.carArtwork}
-        alt={`Studio illustration of the fictional ${team.name} race car`}
+        alt={`${team.name} fictional race car`}
         fill
         unoptimized
-        className="object-contain p-3 sm:p-4"
+        className="object-cover"
       />
     </div>
   );

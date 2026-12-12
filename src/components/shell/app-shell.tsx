@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { BrandLink } from "./brand-link";
 import { Navigation } from "./navigation";
-import { ThemeToggle } from "./theme-toggle";
 
 export function AppShell({ children }: { children: ReactNode }) {
   return (
@@ -13,17 +12,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
 
-      <header className="sticky top-0 z-20 border-b bg-background">
+      <header className="sticky top-0 z-20 border-b bg-card">
         <div className="content-width flex h-16 items-center justify-between gap-3 md:grid md:grid-cols-[1fr_auto_1fr]">
           <BrandLink />
           <div className="hidden h-full md:block"><Navigation /></div>
 
-          <div className="flex items-center justify-end gap-2.5 sm:gap-3">
-            <span className="text-xs text-muted-foreground" title="Fictional preview data">
-              Demo data
-            </span>
-            <ThemeToggle />
-          </div>
+          <span className="justify-self-end text-xs text-muted-foreground" title="Fictional preview data">
+            Demo data
+          </span>
         </div>
       </header>
 
@@ -35,7 +31,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {children}
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] md:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-card px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] md:hidden">
         <Navigation mobile />
       </div>
     </div>
