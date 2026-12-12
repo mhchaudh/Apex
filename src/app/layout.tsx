@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { PreviewSeasonProvider } from "@/components/preview/preview-season";
+import { connection } from "next/server";
+import { SeasonProvider } from "@/components/preview/season-provider";
+import { loadSeasonCatalog } from "@/lib/seasons/catalog";
 import { AppShell } from "@/components/shell/app-shell";
 import "@fontsource/ibm-plex-sans/latin-400.css";
 import "@fontsource/ibm-plex-sans/latin-500.css";
@@ -20,13 +22,15 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  await connection();
+  const catalog = await loadSeasonCatalog();
   return (
     <html lang="en" className="dark antialiased">
       <body>
-        <PreviewSeasonProvider>
+        <SeasonProvider initialCatalog={catalog}>
           <AppShell>{children}</AppShell>
-        </PreviewSeasonProvider>
+        </SeasonProvider>
       </body>
     </html>
   );

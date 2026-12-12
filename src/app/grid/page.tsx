@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Grid" };
 export default function GridPage() {
   return (
     <>
-      <PageHeading title="Grid" description="Meet the fictional drivers and teams in this demo season." />
+      <PageHeading title="Grid" />
       <GridOverview />
     </>
   );

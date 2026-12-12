@@ -1,3 +1,4 @@
+import { SeasonSource } from "@/components/preview/season-provider";
 import type { ReactNode } from "react";
 import { BrandLink } from "./brand-link";
 import { Navigation } from "./navigation";
@@ -17,9 +18,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <BrandLink />
           <div className="hidden h-full md:block"><Navigation /></div>
 
-          <span className="justify-self-end text-xs text-muted-foreground" title="Fictional preview data">
-            Demo data
-          </span>
+          <SeasonSource />
         </div>
       </header>
 

@@ -1,0 +1,50 @@
+export type RaceStatus = "upcoming" | "in-progress" | "completed" | "results-unavailable" | "cancelled";
+
+export type Race = {
+  id: string;
+  name: string;
+  circuit: string;
+  location: string;
+  round: number | null;
+  days: string;
+  month: string;
+  status: RaceStatus;
+  traceArtwork?: string;
+  coverArtwork?: string;
+};
+
+export type Team = {
+  id: string;
+  name: string;
+  color?: string;
+  carArtwork?: string;
+  logoArtwork?: string;
+  points?: number;
+  position?: number | null;
+};
+
+export type Driver = {
+  id: string;
+  name: string;
+  number: number | null;
+  numberArtwork?: string;
+  team: Team | null;
+  points: number | null;
+  position?: number | null;
+};
+
+export type SeasonView = {
+  id: string;
+  label: string;
+  source: "f1" | "demo";
+  phase: "active" | "offseason" | "upcoming";
+  races: Race[];
+  drivers: Driver[];
+  teams: Team[];
+};
+
+export type SeasonCatalog = {
+  primaryId: string;
+  seasons: SeasonView[];
+  refreshAt: number;
+};

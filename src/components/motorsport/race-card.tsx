@@ -1,14 +1,17 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { ArrowRight } from "lucide-react";
-import type { Race } from "@/data/preview-seasons";
+import type { Race } from "@/data/seasons";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 
 function CircuitTrace({ race, className }: { race: Race; className?: string }) {
+  if (!race.traceArtwork) return null;
   const style = {
-    "--circuit-image": `url("/images/circuits/${race.id}.png")`,
+    "--circuit-image": `url("${race.traceArtwork}")`,
   } as CSSProperties;
 
   return <span aria-hidden="true" style={style} className={cn("circuit-trace", className)} />;
@@ -29,64 +32,48 @@ export function RaceCard({
         className,
       )}
     >
-      <div className={cn("w-16 shrink-0 font-mono font-medium", featured && "text-primary")}>
+      <div className={cn("w-[4.5rem] shrink-0 font-mono font-medium", featured && "text-primary")}>
         <p className="text-base leading-tight whitespace-nowrap">{race.days}</p>
         <p className="mt-0.5 text-xs text-muted-foreground">{race.month}</p>
       </div>
       <div className="min-w-0 flex-1">
         <h3 className="text-sm font-semibold">{race.name}</h3>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          Round {race.round} <span aria-hidden="true">·</span> {race.location}
+          {race.round !== null && <>Round {race.round} <span aria-hidden="true">·</span> </>}{race.location || race.circuit}
         </p>
       </div>
+      {race.status === "cancelled" && <span className="text-xs text-muted-foreground">Cancelled</span>}
       <CircuitTrace
         race={race}
-        className={cn("h-8 w-10 shrink-0 text-muted-foreground", featured && "text-primary")}
+        className={cn("h-9 w-12 shrink-0 text-muted-foreground", featured && "text-primary")}
       />
     </Card>
   );
 }
 
-export function CircuitArtwork({ race }: { race: Race }) {
-  return (
-    <figure className="min-w-0">
-      {race.circuitArtwork ? (
-        <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-[#193642]">
-          <Image
-            src={race.circuitArtwork}
-            alt={`Illustrated scale model of ${race.circuit}`}
-            fill
-            unoptimized
-            className="object-cover"
-          />
-        </div>
-      ) : (
-        <div className="circuit-plate">
-          <CircuitTrace race={race} />
-        </div>
-      )}
-      <figcaption className="mt-2 text-xs text-muted-foreground">{race.circuit}</figcaption>
-    </figure>
-  );
-}
-
 export function FeaturedRace({ race }: { race: Race }) {
+  const [failedCover, setFailedCover] = useState<string>();
+  const cover = race.coverArtwork;
   return (
     <section
       aria-labelledby="featured-race"
       className="relative isolate grid min-h-[23rem] items-end overflow-hidden rounded-2xl bg-[#17171b] text-white sm:min-h-[28rem]"
     >
-      {race.coverArtwork ? (
+      {cover && cover !== failedCover ? (
         <Image
-          src={race.coverArtwork}
+          src={cover}
           alt=""
+          onError={() => setFailedCover(cover)}
           fill
           unoptimized
+          loading="eager"
           fetchPriority="high"
-          className="object-cover object-[54%_center]"
+          className="object-cover object-center"
         />
       ) : (
-        <CircuitTrace race={race} className="absolute inset-0 h-full w-full scale-75 text-[#6b6b76]" />
+        <div aria-hidden="true" className="absolute inset-0 grid place-items-center bg-[radial-gradient(ellipse_at_top_right,#3c2e30,#17171b_70%)]">
+          <CircuitTrace race={race} className="h-4/5 w-4/5 -translate-y-8 text-[#ac7f7a]" />
+        </div>
       )}
       <div
         aria-hidden="true"
@@ -96,7 +83,7 @@ export function FeaturedRace({ race }: { race: Race }) {
       <div className="relative px-5 pt-24 pb-5 sm:px-8 sm:pb-7">
         <p className="inline-flex items-center gap-2 text-xs font-semibold text-[#ffd8d2]">
           <span className="size-1.5 rotate-45 bg-[#ff674e]" aria-hidden="true" />
-          Next race <span aria-hidden="true">/</span> Round {String(race.round).padStart(2, "0")}
+          {race.status === "completed" ? "Latest race" : race.status === "in-progress" ? "Race weekend" : "Next race"} {race.round !== null && <><span aria-hidden="true">/</span> Round {String(race.round).padStart(2, "0")}</>}
         </p>
         <h2
           id="featured-race"
@@ -105,7 +92,7 @@ export function FeaturedRace({ race }: { race: Race }) {
           {race.name}
         </h2>
         <p className="mt-3 text-sm text-[#e4e4ec]">
-          {race.circuit} <span aria-hidden="true">·</span> {race.location}
+          {[race.circuit, race.location].filter(Boolean).join(" · ")}
         </p>
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-white/20 pt-4">

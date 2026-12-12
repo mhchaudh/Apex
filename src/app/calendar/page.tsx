@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Calendar" };
 export default function CalendarPage() {
   return (
     <>
-      <PageHeading title="Calendar" description="Race weekends in the selected demo season." />
+      <PageHeading title="Calendar" />
       <CalendarOverview />
     </>
   );

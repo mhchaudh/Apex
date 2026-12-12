@@ -1,12 +1,14 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { usePreviewSeason } from "./preview-season";
+import { useSeason } from "./season-provider";
 
 export function SeasonProgress() {
-  const { season } = usePreviewSeason();
-  const completed = season.races.filter(({ status }) => status === "completed").length;
-  const total = season.races.length;
+  const { season } = useSeason();
+  const races = season.races.filter(race => race.status !== "cancelled");
+  const completed = races.filter(({ status }) => status === "completed").length;
+  const total = races.length;
+  if (!total) return null;
 
   return (
     <section aria-labelledby="season-progress-title" className="border-t pt-4">
@@ -23,7 +25,7 @@ export function SeasonProgress() {
         aria-valuenow={completed}
         className="mt-2 flex gap-1"
       >
-        {season.races.map(({ id, status }) => (
+        {races.map(({ id, status }) => (
           <span
             key={id}
             className={cn("h-1.5 flex-1 rounded-full bg-muted", status === "completed" && "bg-primary")}

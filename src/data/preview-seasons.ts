@@ -1,59 +1,25 @@
-export type Race = {
-  id: string;
-  name: string;
-  circuit: string;
-  location: string;
-  round: number;
-  days: string;
-  month: string;
-  status: "upcoming" | "completed";
-  circuitArtwork?: string;
-  coverArtwork?: string;
-};
-
-export type Team = {
-  id: string;
-  name: string;
-  color: string;
-  carArtwork: string;
-};
-
-export type Driver = {
-  id: string;
-  name: string;
-  number: number;
-  team: Team;
-  points: number;
-};
-
-type PreviewSeason = {
-  id: string;
-  label: string;
-  races: Race[];
-  drivers: Driver[];
-  teams: Team[];
-};
+import type { Driver, Race, SeasonView, Team } from "./seasons.ts";
 
 // Fictional examples for the interface preview.
 const aurora: Team = {
   id: "aurora",
+  carArtwork: "/images/cars/aurora-studio.webp",
   name: "Aurora Racing",
   color: "#25836e",
-  carArtwork: "/images/cars/aurora-studio.webp",
 };
 
 const veloce: Team = {
   id: "veloce",
+  carArtwork: "/images/cars/veloce-studio.webp",
   name: "Veloce GP",
   color: "#d85c48",
-  carArtwork: "/images/cars/veloce-studio.webp",
 };
 
 const meridian: Team = {
   id: "meridian",
+  carArtwork: "/images/cars/meridian-studio.webp",
   name: "Meridian Motorsport",
   color: "#4e79c5",
-  carArtwork: "/images/cars/meridian-studio.webp",
 };
 
 const teams = [aurora, veloce, meridian];
@@ -67,7 +33,7 @@ const drivers: Driver[] = [
   { id: "watanabe", name: "Kai Watanabe", number: 19, team: meridian, points: 34 },
 ];
 
-const races: Race[] = [
+const races = ([
   { id: "summit", name: "Summit Grand Prix", circuit: "Summit Circuit", location: "Northcrest", round: 1, days: "14–16", month: "Mar", status: "completed" },
   { id: "canyon", name: "Red Canyon Grand Prix", circuit: "Canyon Raceway", location: "Redstone", round: 2, days: "28–30", month: "Mar", status: "completed" },
   { id: "lakeside", name: "Lakeside Grand Prix", circuit: "Lake Circuit", location: "Lakehaven", round: 3, days: "11–13", month: "Apr", status: "completed" },
@@ -80,17 +46,18 @@ const races: Race[] = [
     days: "02–04",
     month: "May",
     status: "upcoming",
-    circuitArtwork: "/images/circuits/harbour-perspective.webp",
     coverArtwork: "/images/circuits/harbour-race.webp",
   },
   { id: "highland", name: "Highland Grand Prix", circuit: "Highland Ring", location: "Alpine Vale", round: 5, days: "16–18", month: "May", status: "upcoming" },
   { id: "coastal", name: "Coastal Grand Prix", circuit: "Coastal Circuit", location: "Côte de Brise", round: 6, days: "23–25", month: "May", status: "upcoming" },
-];
+] satisfies Race[]).map(race => ({ ...race, traceArtwork: `/images/circuits/${race.id}.png` }));
 
-export const previewSeasons: [PreviewSeason, ...PreviewSeason[]] = [
-  { id: "a", label: "Demo season A", races, drivers, teams },
+export const previewSeasons: [SeasonView, ...SeasonView[]] = [
+  { id: "a", source: "demo", phase: "active", label: "Demo season A", races, drivers, teams },
   {
     id: "b",
+    source: "demo",
+    phase: "offseason",
     label: "Demo season B",
     races: races.slice(0, 3),
     drivers: [

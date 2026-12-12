@@ -1,4 +1,4 @@
-import { PreviewSeasonSelector } from "./preview-season";
+import { GlobalSeasonSelector } from "./season-provider";
 
 type PageHeadingProps = {
   title: string;
@@ -17,7 +17,7 @@ export function PageHeading({ title, description, showSeason = true }: PageHeadi
           <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{description}</p>
         )}
       </div>
-      {showSeason && <PreviewSeasonSelector />}
+      {showSeason && <GlobalSeasonSelector />}
     </div>
   );
 }

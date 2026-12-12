@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Insights" };
 export default function InsightsPage() {
   return (
     <>
-      <PageHeading title="Insights" description="A summary of the selected demo season." />
+      <PageHeading title="Insights" />
       <div className="space-y-5">
         <SeasonStats />
         <EmptyState

@@ -201,6 +201,14 @@ export function createJolpicaClient(options?: ClientOptions) {
       collect(seasonPath(season, "constructors"), "ConstructorTable", "Constructors", (row, path) => [constructor(row, path)]),
     getRaceResults: async (season: number, round?: number) =>
       collect(seasonPath(season, "results", round), "RaceTable", "Races", groupedRows("Results", result)),
+    getRaceWinners: async (season: number) =>
+      collect(seasonPath(season, "results/1"), "RaceTable", "Races", groupedRows("Results", result)),
+    getDriverRaceResults: async (season: number, driverId: string) => {
+      if (!/^[a-z0-9_-]+$/.test(driverId)) {
+        throw new F1ProviderError(source, "results", "invalid-input", "Provide a valid Jolpica driver ID");
+      }
+      return collect(seasonPath(season, `drivers/${driverId}/results`), "RaceTable", "Races", groupedRows("Results", result));
+    },
     getSprintResults: async (season: number, round: number) =>
       collect(seasonPath(season, "sprint", round), "RaceTable", "Races", groupedRows("SprintResults", result)),
     getDriverStandings: async (season: number, round?: number) =>

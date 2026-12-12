@@ -151,6 +151,28 @@ export function createOpenF1Client(options?: ClientOptions) {
     return new Date(now() - historicalDelayMs).toISOString();
   }
 
+  function getMeetingSchedules(season: number) {
+    if (!Number.isSafeInteger(season) || season < 2023 || season > 9999) {
+      throw new F1ProviderError(source, "meetings", "invalid-input", "Provide a season year from 2023 onward");
+    }
+    // This endpoint provides published schedule metadata, without live timing or authentication.
+    return get(new URL(`meetings?year=${season}`, base), data => list(data, "meetings", (value, path) => {
+      const row = record(value, path);
+      if (integer(row.year, `${path}.year`) !== season) throw new Error(`${path}.year does not match the request`);
+      return {
+        name: string(row.meeting_name, `${path}.meeting_name`),
+        key: integer(row.meeting_key, `${path}.meeting_key`),
+        circuitKey: nullable(row.circuit_key, `${path}.circuit_key`, integer),
+        circuit: nullable(row.circuit_short_name, `${path}.circuit_short_name`, string),
+        locality: nullable(row.location, `${path}.location`, string),
+        country: nullable(row.country_name, `${path}.country_name`, string),
+        startsAt: nullable(row.date_start, `${path}.date_start`, timestamp),
+        endsAt: nullable(row.date_end, `${path}.date_end`, timestamp),
+        cancelled: nullable(row.is_cancelled, `${path}.is_cancelled`, boolean),
+      };
+    }));
+  }
+
   async function getSessions(season: number): Promise<HistoricalSession[]> {
     if (!Number.isSafeInteger(season) || season < 2023 || season > 9999) {
       throw new F1ProviderError(source, "sessions", "invalid-input", "Provide a season year from 2023 onward");
@@ -242,6 +264,7 @@ export function createOpenF1Client(options?: ClientOptions) {
 
   return {
     getSessions,
+    getMeetingSchedules,
     getHistoricalSession,
     getHistoricalSessionData,
     getLaps: (sessionKey: number, driverNumber?: number) => getSessionData("laps", lap, sessionKey, driverNumber),

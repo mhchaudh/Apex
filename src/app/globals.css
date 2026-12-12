@@ -126,17 +126,22 @@
   mask: var(--circuit-image) center / contain no-repeat;
 }
 
-.circuit-plate {
-  display: grid;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  min-height: 7rem;
-  place-items: center;
-  color: var(--primary);
-  background-color: var(--muted);
+.team-car-plate {
+  background: radial-gradient(ellipse closest-side at center, #25252a, var(--background));
 }
 
-.circuit-plate .circuit-trace {
-  width: 90%;
-  aspect-ratio: 512 / 360;
+.team-grid-item {
+  flex: 0 0 100%;
+}
+
+@media (min-width: 40rem) {
+  .team-grid-item {
+    flex-basis: calc((100% - 1.5rem) / 2);
+  }
+}
+
+@media (min-width: 64rem) {
+  .team-grid-item {
+    flex-basis: calc((100% - 3rem) / 3);
+  }
 }
