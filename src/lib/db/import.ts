@@ -1,7 +1,7 @@
 import { jolpica } from "../f1/jolpica.ts";
 import { openF1 } from "../f1/openf1.ts";
 import { F1ProviderError } from "../f1/transport.ts";
-import { saveCalendar, saveClassifications, saveRoster, saveSession, saveWeekend } from "./import-data.ts";
+import { saveCalendar, saveChampionshipSnapshots, saveClassifications, saveRoster, saveSession, saveWeekend } from "./import-data.ts";
 import { matchHistoricalSessions, selectSeasons } from "./import-plan.ts";
 import { claimTask, completeTask, failTask, type ImportDatabase, type ImportTransaction } from "./import-store.ts";
 
@@ -18,6 +18,7 @@ export async function importBatch(
   batchSize: number,
   providers: Providers = { jolpica, openF1 },
   now = new Date(),
+  mode: "full" | "standings" = "full",
 ) {
   if (!Number.isSafeInteger(batchSize) || batchSize < 1 || batchSize > 10) {
     throw new Error("Batch size must be an integer from 1 to 10");
@@ -27,13 +28,28 @@ export async function importBatch(
   const today = now.toISOString().slice(0, 10);
   for (const calendar of calendars) {
     const { season, races } = calendar;
-    const historical = season < 2023 ? [] :
+    const historical = mode === "standings" || season < 2023 ? [] :
       matchHistoricalSessions(races, await providers.openF1.getSessions(season));
     const final = races.at(-1);
     const finalResults = final && final.date <= today
       ? await providers.jolpica.getRaceResults(season, final.round)
       : [];
     await db.transaction(tx => saveCalendar(tx, calendar, historical, finalResults.length ? "completed" : "active"));
+
+    if (mode === "standings") {
+      const published = new Set((await providers.jolpica.getRaceWinners(season)).map(result => result.round));
+      for (const race of races.filter(race => published.has(race.round))) {
+        tasks.push({
+          key: `jolpica:standings:${season}:${race.round}`, season,
+          async fetch() {
+            const drivers = await providers.jolpica.getDriverStandings(season, race.round);
+            const constructors = await providers.jolpica.getConstructorStandings(season, race.round);
+            return tx => saveChampionshipSnapshots(tx, race, { drivers, constructors }, "fill");
+          },
+        });
+      }
+      continue;
+    }
 
     tasks.push({
       key: `jolpica:roster:${season}`, season,

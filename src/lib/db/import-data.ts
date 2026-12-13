@@ -105,21 +105,31 @@ function standingValues({ season, round, position, classification, points, wins 
 
 export async function saveWeekend(tx: ImportTransaction, race: Pick<Race, "season" | "round">, data: WeekendData) {
   const { results, drivers, constructors } = data;
-  if (!results.length || !drivers.length || !constructors.length) return "deferred";
+  if (!results.length || !drivers.length || !constructors.some(standing => standing.constructor.constructorId !== null)) return "deferred";
+  await saveClassifications(tx, race, "race", results);
+  return saveChampionshipSnapshots(tx, race, { drivers, constructors });
+}
+
+export async function saveChampionshipSnapshots(
+  tx: ImportTransaction,
+  race: Pick<Race, "season" | "round">,
+  { drivers, constructors }: Pick<WeekendData, "drivers" | "constructors">,
+  mode: "replace" | "fill" = "replace",
+) {
+  if (!drivers.length || !constructors.some(standing => standing.constructor.constructorId !== null)) return "deferred";
   checkRound(race, [...drivers, ...constructors]);
   await saveRoster(tx, drivers.map(standing => standing.driver), [
     ...drivers.flatMap(standing => standing.constructors),
     ...constructors.map(standing => standing.constructor),
   ]);
-  await saveClassifications(tx, race, "race", results);
 
-  await tx.delete(schema.driverStandings).where(and(eq(schema.driverStandings.season, race.season),
+  if (mode === "replace") await tx.delete(schema.driverStandings).where(and(eq(schema.driverStandings.season, race.season),
     eq(schema.driverStandings.round, race.round)));
   await upsert(tx, schema.driverStandings, drivers.map(standing =>
     ({ ...standingValues(standing), driverId: standing.driver.driverId })),
   [schema.driverStandings.season, schema.driverStandings.round, schema.driverStandings.driverId]);
 
-  await tx.delete(schema.constructorStandings).where(and(eq(schema.constructorStandings.season, race.season),
+  if (mode === "replace") await tx.delete(schema.constructorStandings).where(and(eq(schema.constructorStandings.season, race.season),
     eq(schema.constructorStandings.round, race.round)));
   await upsert(tx, schema.constructorStandings, constructors.flatMap(standing =>
     standing.constructor.constructorId === null ? [] : [{ ...standingValues(standing), constructorId: standing.constructor.constructorId }]),

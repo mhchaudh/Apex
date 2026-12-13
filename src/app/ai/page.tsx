@@ -1,21 +1,14 @@
 import type { Metadata } from "next";
+import { IntelligenceChat } from "@/components/motorsport/intelligence-chat";
 import { PageHeading } from "@/components/preview/page-heading";
-import { EmptyState } from "@/components/ui/empty-state";
 
-export const metadata: Metadata = { title: "AI" };
+export const metadata: Metadata = { title: "APEX Intelligence" };
 
 export default function AiPage() {
   return (
-    <>
-      <PageHeading
-        title="AI companion"
-        description="A place to ask questions about the season."
-        showSeason={false}
-      />
-      <EmptyState
-        title="Companion in development"
-        description="The companion will be available once an AI provider is connected."
-      />
-    </>
+    <div className="mx-auto max-w-3xl">
+      <PageHeading title="APEX Intelligence" showSeason={false} />
+      <IntelligenceChat />
+    </div>
   );
 }

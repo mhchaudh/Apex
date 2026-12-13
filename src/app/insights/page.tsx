@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
+import { ChampionshipProgression } from "@/components/motorsport/championship-progression";
+import { TelemetryInsights } from "@/components/motorsport/telemetry-comparison";
 import { PageHeading } from "@/components/preview/page-heading";
-import { SeasonStats } from "@/components/preview/season-stats";
-import { EmptyState } from "@/components/ui/empty-state";
 
 export const metadata: Metadata = { title: "Insights" };
 
@@ -9,12 +9,9 @@ export default function InsightsPage() {
   return (
     <>
       <PageHeading title="Insights" />
-      <div className="space-y-5">
-        <SeasonStats />
-        <EmptyState
-          title="No race analysis yet"
-          description="Race analysis will appear here once race data is available."
-        />
+      <div className="space-y-9 sm:space-y-12">
+        <ChampionshipProgression />
+        <TelemetryInsights />
       </div>
     </>
   );

@@ -124,7 +124,7 @@ export function HomeOverview() {
           </PreviewList>
           <Link href="/ai" className="flex min-h-12 items-center gap-3 rounded-lg border px-3 text-sm font-semibold hover:bg-card">
             <MessageSquare aria-hidden="true" className="size-4 text-primary" />
-            AI companion
+            APEX Intelligence
             <ArrowRight aria-hidden="true" className="ml-auto size-4" />
           </Link>
         </aside>
