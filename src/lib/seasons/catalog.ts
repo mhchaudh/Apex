@@ -4,6 +4,7 @@ import { unstable_cache } from "next/cache";
 import type { SeasonCatalog, SeasonView } from "../../data/seasons.ts";
 import { jolpica, openF1 } from "../f1/index.ts";
 import { addChampionship, presentCalendar } from "./presentation.ts";
+import { enrichHomepage } from "./homepage-data.ts";
 import { resolveSeasons } from "./resolve.ts";
 
 const cacheOptions = { revalidate: 900 };
@@ -51,15 +52,22 @@ export async function loadSeasonCatalog(now = new Date()): Promise<SeasonCatalog
       return rows.toSorted((left, right) => right.round - left.round)
         .find(row => row.season === calendar.year && row.driver.driverId === driver.driverId);
     }));
-    return addChampionship(view, drivers, constructors, [...results, ...recentEntries.flatMap(row => row ? [row] : [])]);
+    const places = results.filter(row => row.position >= 1 && row.position <= 3 && /^\d+$/.test(row.classification))
+      .sort((a, b) => a.position - b.position).map(row => ({
+        position: row.position, driver: `${row.driver.givenName} ${row.driver.familyName}`, team: row.constructor?.name ?? null,
+      }));
+    const podium = latest && places.length ? {
+      raceId: `${calendar.year}-${latest.race.round}`, places,
+    } : undefined;
+    return { ...addChampionship(view, drivers, constructors, [...results, ...recentEntries.flatMap(row => row ? [row] : [])]), podium };
   }
 
   const [primary, previous] = await Promise.all([
     championship(selection.primary, selection.offseason ? "offseason" : "active"),
     selection.previous ? championship(selection.previous, "offseason") : undefined,
   ]);
-  const seasons = [primary];
+  const seasons: SeasonView[] = [primary];
   if (previous) seasons.push(previous);
   if (selection.upcoming) seasons.push(presentCalendar(selection.upcoming, "upcoming"));
-  return { primaryId: primary.id, seasons, refreshAt: selection.refreshAt };
+  return { primaryId: primary.id, seasons: await enrichHomepage(seasons), refreshAt: selection.refreshAt, evaluatedAt: now.valueOf() };
 }

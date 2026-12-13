@@ -9,6 +9,8 @@ export type Race = {
   days: string;
   month: string;
   status: RaceStatus;
+  endsAt?: number;
+  sessions?: ScheduledSession[];
   traceArtwork?: string;
   coverArtwork?: string;
 };
@@ -33,12 +35,17 @@ export type Driver = {
   position?: number | null;
 };
 
+export type ScheduledSession = { kind: string; startsAt: string };
+export type PodiumPlace = { position: number; driver: string; team: string | null };
+
 export type SeasonView = {
   id: string;
   label: string;
   source: "f1" | "demo";
   phase: "active" | "offseason" | "upcoming";
   races: Race[];
+  podium?: { raceId: string; places: PodiumPlace[] };
+  updatedAt?: string;
   drivers: Driver[];
   teams: Team[];
 };
@@ -47,4 +54,5 @@ export type SeasonCatalog = {
   primaryId: string;
   seasons: SeasonView[];
   refreshAt: number;
+  evaluatedAt: number;
 };

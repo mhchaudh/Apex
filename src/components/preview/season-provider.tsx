@@ -10,6 +10,7 @@ const retryInterval = 60_000;
 type SeasonSelection = {
   season: SeasonView;
   seasons: SeasonView[];
+  evaluatedAt: number;
   selectSeason: (id: string) => void;
 };
 
@@ -67,7 +68,7 @@ export function SeasonProvider({ children, initialCatalog }: { children: ReactNo
   }, [initialCatalog]);
 
   return (
-    <SeasonContext value={{ season, seasons, selectSeason: id => setSelectedId(id === primary.id ? null : id) }}>
+    <SeasonContext value={{ season, seasons, evaluatedAt: catalog?.evaluatedAt ?? 0, selectSeason: id => setSelectedId(id === primary.id ? null : id) }}>
       {children}
     </SeasonContext>
   );

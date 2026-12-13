@@ -37,6 +37,7 @@ type CalendarRace = Omit<Race, "round" | "source"> & {
   round: number | null;
   meetingKey?: number;
   circuitKey?: number | null;
+  meetingStartsAt?: string | null;
 };
 
 export function resolveCalendar(season: SeasonSchedule, now: number) {
@@ -61,7 +62,7 @@ export function resolveCalendar(season: SeasonSchedule, now: number) {
     else if (startsAt > now) status = "upcoming";
     else if (endsAt > now) status = "in-progress";
     else status = "results-unavailable";
-    return { race: { ...race, circuitKey: meeting?.circuitKey }, startsAt, endsAt, status };
+    return { race: { ...race, circuitKey: meeting?.circuitKey, meetingStartsAt: meeting?.startsAt }, startsAt, endsAt, status };
   });
 
   // OpenF1 publishes some calendars or cancellations before they appear in Jolpica.
@@ -76,7 +77,7 @@ export function resolveCalendar(season: SeasonSchedule, now: number) {
       startsAt > now ? "upcoming" : endsAt > now ? "in-progress" : "results-unavailable";
     const race: CalendarRace = {
       source: "openf1", season: season.year, round: null, meetingKey: meeting.key, name: meeting.name, date,
-      startsAt: meeting.startsAt, sessions: [], circuitKey: meeting.circuitKey,
+      startsAt: meeting.startsAt, sessions: [], circuitKey: meeting.circuitKey, meetingStartsAt: meeting.startsAt,
       circuit: {
         circuitId: "", name: meeting.circuit ?? "", locality: meeting.locality,
         country: meeting.country, latitude: null, longitude: null,

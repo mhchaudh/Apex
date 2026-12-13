@@ -17,7 +17,7 @@ function formatDates(start: number, end: string) {
 export function presentCalendar(
   calendar: { year: number; races: ReturnType<typeof resolveCalendar> }, phase: SeasonView["phase"],
 ): SeasonView {
-  const races = calendar.races.map(({ race, status, startsAt }): Race => ({
+  const races = calendar.races.map(({ race, status, startsAt, endsAt }): Race => ({
     id: race.round === null ? `meeting-${race.meetingKey}` : `${race.season}-${race.round}`,
     name: race.name,
     circuit: race.circuit.name,
@@ -25,6 +25,14 @@ export function presentCalendar(
     round: race.round,
     ...formatDates(Math.min(startsAt, Date.parse(race.date)), race.date),
     status,
+    endsAt,
+    sessions: [
+      ...race.sessions,
+      ...(race.source === "jolpica" ? [{ ...race, kind: "race" }] : []),
+      ...(race.meetingStartsAt && !race.sessions.some(session => session.startsAt &&
+        Date.parse(session.startsAt) <= Date.parse(race.meetingStartsAt ?? "")) ?
+        [{ kind: "weekend", startsAt: race.meetingStartsAt }] : []),
+    ].flatMap(event => event.startsAt ? [{ kind: event.kind, startsAt: event.startsAt }] : []),
     ...circuitMedia(race.circuit.circuitId, race.circuitKey),
   }));
   return {

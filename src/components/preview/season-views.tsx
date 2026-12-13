@@ -2,14 +2,14 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, MessageSquare } from "lucide-react";
 import { TeamCar } from "@/components/motorsport/team-artwork";
 import { DriverCard, TeamCard } from "@/components/motorsport/grid-cards";
 import { FeaturedRace, RaceCard } from "@/components/motorsport/race-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { Driver, SeasonView } from "@/data/seasons";
 import { useSeason } from "./season-provider";
-import { SeasonProgress } from "./season-progress";
+import { SessionCountdown } from "@/components/motorsport/session-countdown";
 
 const listRow = "rounded-none border-x-0 border-b-0 bg-transparent px-0";
 
@@ -59,55 +59,87 @@ function CalendarOnly() {
 }
 
 export function HomeOverview() {
-  const { season } = useSeason();
+  const { season, seasons, selectSeason, evaluatedAt } = useSeason();
   const upcoming = season.races.filter(race => race.status === "in-progress" || race.status === "upcoming");
-  const nextRace = upcoming[0];
   const latestRace = season.races.findLast(race => race.status === "completed");
-  const feature = nextRace ?? latestRace;
+  const recent = latestRace?.endsAt !== undefined && evaluatedAt < latestRace.endsAt + 48 * 60 * 60_000;
+  const feature = upcoming[0]?.status === "in-progress" ? upcoming[0] :
+    recent ? latestRace : upcoming[0] ?? latestRace;
+  const nextSeason = season.phase === "offseason" && season.source === "f1" ?
+    seasons.find(view => view.phase === "upcoming" && Number(view.id) === Number(season.id) + 1) : undefined;
+  const nextRaces = nextSeason?.races.filter(race => race.status === "upcoming") ?? upcoming;
   const leaders = rankedDrivers(season).slice(0, 3);
+  const constructors = season.teams.map(team => ({
+    team,
+    points: season.source === "demo" ? season.drivers.filter(driver => driver.team?.id === team.id)
+      .reduce((sum, driver) => sum + (driver.points ?? 0), 0) : team.points,
+  })).filter(entry => entry.points !== undefined).sort((a, b) => season.source === "demo"
+    ? (b.points ?? 0) - (a.points ?? 0)
+    : (a.team.position ?? Infinity) - (b.team.position ?? Infinity)).slice(0, 3);
+  const podium = season.podium?.raceId === latestRace?.id ? season.podium : undefined;
 
   return (
-    <div className="grid items-start gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-stretch">
-      {feature ? (
-        <FeaturedRace race={feature} />
-      ) : (
-        <EmptyState
-          title="No race to feature"
-          description="Check the calendar for published rounds."
-        />
-      )}
-
-      <div className="space-y-6">
-        <div>
-          <PreviewList
-            title={nextRace ? "Upcoming rounds" : "Recent rounds"}
-            link={{ href: "/calendar", label: "Full calendar" }}
-          >
-            {(nextRace ? upcoming : season.races.toReversed()).slice(0, 3).map((race) => (
-              <RaceCard
-                key={race.id}
-                race={race}
-                className={listRow}
-                featured={race.id === nextRace?.id}
-              />
-            ))}
-          </PreviewList>
-          <SeasonProgress />
-        </div>
-
-        {leaders.length > 0 && (
-          <PreviewList title="Driver standings" link={{ href: "/standings", label: "Full standings" }}>
-            {leaders.map((driver, index) => (
-              <DriverCard
-                key={driver.id}
-                driver={driver}
-                rank={driver.position === undefined ? index + 1 : driver.position}
-                className={listRow}
-              />
-            ))}
-          </PreviewList>
+    <div className="space-y-8">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        {feature ? <FeaturedRace race={feature} /> : (
+          <EmptyState title="Race feature unavailable" description="Check the calendar for published rounds." />
         )}
+        <aside className="space-y-5" aria-label="Race weekend summary">
+          <SessionCountdown races={nextRaces} initialNow={evaluatedAt} />
+          {nextSeason && (
+            <Link href="/calendar" onClick={() => selectSeason(nextSeason.id)}
+              className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">
+              View the {nextSeason.id} calendar <ArrowRight aria-hidden="true" className="size-4" />
+            </Link>
+          )}
+          <PreviewList title="Latest race podium">
+            {latestRace && <p className="mb-2 text-xs text-muted-foreground">{latestRace.name}</p>}
+            {podium ? (
+              <ol className="divide-y border-y">
+                {podium.places.map(place => (
+                  <li key={place.position} className="flex min-h-12 items-center gap-3 py-2">
+                    <span className="w-6 shrink-0 font-mono text-sm text-primary">P{place.position}</span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold">{place.driver}</p>
+                      {place.team && <p className="text-xs text-muted-foreground">{place.team}</p>}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            ) : <p className="border-t pt-3 text-sm text-muted-foreground">No podium results available.</p>}
+          </PreviewList>
+          <Link href="/ai" className="flex min-h-12 items-center gap-3 rounded-lg border px-3 text-sm font-semibold hover:bg-card">
+            <MessageSquare aria-hidden="true" className="size-4 text-primary" />
+            AI companion
+            <ArrowRight aria-hidden="true" className="ml-auto size-4" />
+          </Link>
+        </aside>
       </div>
+
+      <div className="grid gap-8 md:grid-cols-2">
+        <PreviewList title="Top drivers" link={{ href: "/standings", label: "Full standings" }}>
+          {leaders.map((driver, index) => (
+            <DriverCard key={driver.id} driver={driver} rank={driver.position === undefined ? index + 1 : driver.position} className={listRow} />
+          ))}
+          {!leaders.length && <p className="border-t pt-3 text-sm text-muted-foreground">Driver standings unavailable.</p>}
+        </PreviewList>
+        <PreviewList title="Top constructors" link={{ href: "/standings", label: "Full standings" }}>
+          {constructors.map(({ team, points }, index) => (
+            <TeamCard key={team.id} team={team} detail={`P${team.position ?? index + 1}`} points={points} className={listRow} />
+          ))}
+          {!constructors.length && <p className="border-t pt-3 text-sm text-muted-foreground">Constructor standings unavailable.</p>}
+        </PreviewList>
+      </div>
+
+      {season.updatedAt && (
+        <p className="border-t pt-3 text-xs text-muted-foreground">
+          Last successful data update{" "}
+          <time dateTime={season.updatedAt}>
+            {new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })
+              .format(new Date(season.updatedAt))} UTC
+          </time>
+        </p>
+      )}
     </div>
   );
 }
