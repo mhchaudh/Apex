@@ -5,7 +5,7 @@ import { and, desc, eq, lte } from "drizzle-orm";
 import { driverNumberMedia, teamMedia } from "@/data/motorsport-media";
 import type { Championship, ChampionshipRow } from "@/data/standings";
 import { constructors, constructorStandings, drivers, driverStandings, seasonEntries, sessionResults, sessions, withDatabase } from "../db/index";
-import { getConstructorStandings, getDriverStandings, getRoundResults } from "./catalog";
+import { getConstructorStandings, getDriverRaceEntryAtRound, getDriverStandings, getRoundResults } from "./catalog";
 
 const storedDrivers = unstable_cache(async (year: number, round: number) => withDatabase(async db => {
   const standings = await db.select({
@@ -51,23 +51,26 @@ export async function loadChampionship(season: string, round: number, kind: Cham
   }
 
   const imported = process.env.DATABASE_URL ? await storedDrivers(year, round).catch(() => []) : [];
-  if (imported.length) return sorted(imported.map(({ entry, givenName, familyName, ...row }) => {
-    const affiliation = team(entry?.teamId, entry?.teamName);
+  if (imported.length) return sorted(await Promise.all(imported.map(async ({ entry, givenName, familyName, ...row }) => {
+    const previous = entry?.number ? undefined : await getDriverRaceEntryAtRound(year, row.id, round);
+    const number = entry?.number || previous?.carNumber;
+    const affiliation = team(entry?.teamId, entry?.teamName) ??
+      team(previous?.constructor?.constructorId, previous?.constructor?.name);
     return {
-      ...row, name: `${givenName} ${familyName}`, team: affiliation, number: entry?.number,
-      numberArtwork: driverNumberMedia(season, row.id, entry?.number ?? null, affiliation?.color),
+      ...row, name: `${givenName} ${familyName}`, team: affiliation, number,
+      numberArtwork: driverNumberMedia(season, row.id, number ?? null, affiliation?.color),
     };
-  }));
+  })));
 
   const [rows, results] = await Promise.all([
     getDriverStandings(year, round),
     getRoundResults(year, round).catch(() => []),
   ]);
-  const entries = new Map(results.filter(row => row.season === year && row.round === round)
+  const entries = new Map(results.filter(row => row.season === year && row.round === round && row.carNumber > 0)
     .map(row => [row.driver.driverId, row]));
-  return sorted(rows.filter(row => row.season === year && row.round === round).map(row => {
+  return sorted(await Promise.all(rows.filter(row => row.season === year && row.round === round).map(async row => {
     const { driverId: id, givenName, familyName } = row.driver;
-    const entry = entries.get(id);
+    const entry = entries.get(id) ?? await getDriverRaceEntryAtRound(year, id, round);
     const constructor = entry?.constructor ?? (row.constructors.length === 1 ? row.constructors[0] : null);
     const affiliation = team(constructor?.constructorId, constructor?.name);
     return {
@@ -75,5 +78,5 @@ export async function loadChampionship(season: string, round: number, kind: Cham
       position: row.position, classification: row.classification, points: row.points, wins: row.wins,
       numberArtwork: driverNumberMedia(season, id, entry?.carNumber ?? null, affiliation?.color),
     };
-  }));
+  })));
 }

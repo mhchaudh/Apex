@@ -19,6 +19,13 @@ export const getConstructorStandings = unstable_cache(jolpica.getConstructorStan
 const getDriverResults = unstable_cache(jolpica.getDriverRaceResults, ["season-driver-classifications-v1"], cacheOptions);
 export const getRoundResults = unstable_cache(jolpica.getRaceResults, ["season-round-classifications-v1"], cacheOptions);
 
+export async function getDriverRaceEntryAtRound(year: number, driverId: string, round: number) {
+  const results = await getDriverResults(year, driverId).catch(() => []);
+  return results.filter(row => row.season === year && row.driver.driverId === driverId && row.round <= round && row.carNumber > 0)
+    .reduce<(typeof results)[number] | undefined>((latest, row) =>
+      !latest || row.round > latest.round ? row : latest, undefined);
+}
+
 export const loadSeasonCatalog = cache(async (now = new Date()): Promise<SeasonCatalog | null> => {
   const year = now.getUTCFullYear();
   const today = now.toISOString().slice(0, 10);
@@ -50,11 +57,9 @@ export const loadSeasonCatalog = cache(async (now = new Date()): Promise<SeasonC
     // Use the most recent classification in this season for drivers absent from the latest race.
     const classifiedIds = new Set(results.map(row => row.driver.driverId));
     const missing = results.length ? drivers.filter(row => !classifiedIds.has(row.driver.driverId)).slice(0, 6) : [];
-    const recentEntries = await Promise.all(missing.map(async ({ driver }) => {
-      const rows = await getDriverResults(calendar.year, driver.driverId).catch(() => []);
-      return rows.toSorted((left, right) => right.round - left.round)
-        .find(row => row.season === calendar.year && row.driver.driverId === driver.driverId);
-    }));
+    const round = latest?.race.round;
+    const recentEntries = round == null ? [] : await Promise.all(missing.map(({ driver }) =>
+      getDriverRaceEntryAtRound(calendar.year, driver.driverId, round)));
     const places = results.filter(row => row.position >= 1 && row.position <= 3 && /^\d+$/.test(row.classification))
       .sort((a, b) => a.position - b.position).map(row => ({
         position: row.position, driver: `${row.driver.givenName} ${row.driver.familyName}`, team: row.constructor?.name ?? null,
