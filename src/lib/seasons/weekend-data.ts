@@ -69,7 +69,7 @@ export type WeekendResults = Result[];
 
 const loadQualifying = unstable_cache(jolpica.getQualifyingResults, ["weekend-qualifying-v1"], { tags: [f1DataTag], revalidate: 900 });
 const loadSprint = unstable_cache(jolpica.getSprintResults, ["weekend-sprint-v1"], { tags: [f1DataTag], revalidate: 900 });
-const loadMeetingSessions = unstable_cache(openF1.getSessions, ["weekend-historical-sessions-v1"], { tags: [f1DataTag], revalidate: 300 });
+export const loadMeetingSessions = unstable_cache(openF1.getSessions, ["weekend-historical-sessions-v1"], { tags: [f1DataTag], revalidate: 300 });
 const loadHistoricalClassification = unstable_cache(openF1.getHistoricalClassification, ["weekend-openf1-classification-v2"], { tags: [f1DataTag], revalidate: 300 });
 
 function resultTime(seconds: number) {
@@ -77,7 +77,7 @@ function resultTime(seconds: number) {
   return `${Math.floor(milliseconds / 60000)}:${(milliseconds % 60000 / 1000).toFixed(3).padStart(6, "0")}`;
 }
 
-async function resultsForSession(season: SeasonView, race: Race, kind: string): Promise<WeekendResults> {
+export async function resultsForSession(season: SeasonView, race: Race, kind: string): Promise<WeekendResults> {
   const year = Number(season.id);
   const round = race.round;
   function withArtwork(row: Omit<Result, "artwork" | "colour">, constructorId: string | null) {

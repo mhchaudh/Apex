@@ -1,6 +1,7 @@
 import { RaceWeekend } from "@/components/motorsport/race-weekend";
 import { previewSeasons } from "@/data/preview-seasons";
 import { loadSeasonCatalog } from "@/lib/seasons/catalog";
+import { loadRaceStrategy } from "@/lib/seasons/race-strategy";
 import { loadWeekendData } from "@/lib/seasons/weekend-data";
 
 export default async function RaceWeekendPage({ params, searchParams }: {
@@ -19,7 +20,10 @@ export default async function RaceWeekendPage({ params, searchParams }: {
     "race",
   ])];
   const selectedSession = typeof query.session === "string" && sessionOptions.includes(query.session) ? query.session : "race";
-  const data = race && season ? await loadWeekendData(season, race, section, selectedSession) : { results: [], weather: [] };
+  const [data, strategy] = await Promise.all([
+    race && season ? loadWeekendData(season, race, section, selectedSession) : { results: [], weather: [] },
+    section === "strategy" && race && season ? loadRaceStrategy(season, race) : null,
+  ]);
   const podium = section === "overview" ? data.results.flatMap(row =>
     row.position !== null && row.position >= 1 && row.position <= 3 && /^\d+$/.test(row.classification)
       ? [{ position: row.position, driver: row.driver, team: row.team, teamId: row.teamId, number: row.number, artwork: row.artwork, colour: row.colour }]
@@ -33,6 +37,6 @@ export default async function RaceWeekendPage({ params, searchParams }: {
   return (
     <RaceWeekend seasonId={seasonId} race={race} section={section}
       places={places} selectedSession={selectedSession} sessionOptions={sessionOptions}
-      results={data.results} weather={data.weather} />
+      results={data.results} weather={data.weather} strategy={strategy} />
   );
 }

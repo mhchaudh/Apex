@@ -1,0 +1,123 @@
+export const compounds = {
+  soft: { label: "Soft", short: "S", colour: "#ff565d" },
+  medium: { label: "Medium", short: "M", colour: "#ffd04a" },
+  hard: { label: "Hard", short: "H", colour: "#e8e9ee" },
+  intermediate: { label: "Intermediate", short: "I", colour: "#52d187" },
+  wet: { label: "Wet", short: "W", colour: "#65a9ff" },
+  unknown: { label: "Unknown", short: "?", colour: "#8b8b99" },
+};
+
+export type Compound = keyof typeof compounds;
+export type StintSample = {
+  driverNumber: number;
+  stintNumber: number;
+  compound: string | null;
+  firstLap: number | null;
+  lastLap: number | null;
+  tyreAgeAtStartLaps: number | null;
+};
+
+type LapSample = {
+  driverNumber: number;
+  lapNumber: number;
+  startsAt: string | null;
+  durationSeconds: number | null;
+  pitOutLap: boolean | null;
+};
+
+type PitSample = { driverNumber: number; lapNumber: number; timestamp: string };
+type ControlSample = { timestamp: string; message: string; flag: string | null; scope: string | null; sector: number | null };
+
+export type StrategySamples = {
+  stints: StintSample[];
+  laps: LapSample[] | null;
+  pits: PitSample[] | null;
+  messages: ControlSample[] | null;
+};
+
+type DriverIdentity = { number: number; driver: string; team: string | null; laps?: number | null };
+
+export function compoundKey(value: string | null): Compound {
+  const key = value?.trim().toLowerCase();
+  return key && Object.hasOwn(compounds, key) ? key as Compound : "unknown";
+}
+
+function cautionWindows(events: ControlSample[]) {
+  const open = new Map<string, number>();
+  const windows: { start: number; end: number }[] = [];
+  const clear = (key: string, end: number) => {
+    const start = open.get(key);
+    if (start !== undefined) windows.push({ start, end });
+    open.delete(key);
+  };
+  for (const event of events.toSorted((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp))) {
+    const time = Date.parse(event.timestamp);
+    if (!Number.isFinite(time)) continue;
+    const message = event.message.toUpperCase();
+    const flag = event.flag?.toUpperCase();
+    const scope = event.scope?.toUpperCase();
+    const sector = scope === "SECTOR" ? `sector:${event.sector ?? "unknown"}` : "track";
+    if (flag === "RED" || /^RED FLAG|^RACE SUSPENDED/.test(message)) {
+      if (!open.has("red")) open.set("red", time);
+    } else if (/(?:^VIRTUAL SAFETY CAR|^SAFETY CAR|^VSC) DEPLOYED/.test(message)) {
+      if (!open.has("safety")) open.set("safety", time);
+    } else if (flag === "YELLOW" || flag === "DOUBLE YELLOW") {
+      if (!open.has(sector)) open.set(sector, time);
+    } else if (((flag === "GREEN" || flag === "CLEAR") && scope !== "DRIVER" && !message.includes("PIT EXIT")) ||
+        /^(?:TRACK CLEAR|RACE RESUMED|(?:VIRTUAL SAFETY CAR|VSC) (?:ENDED|WITHDRAWN))\b/.test(message)) {
+      if (scope === "SECTOR") clear(sector, time);
+      else for (const key of open.keys()) clear(key, time);
+    }
+  }
+  return [...windows, ...Array.from(open.values(), start => ({ start, end: Infinity }))];
+}
+
+export function buildRaceStrategy(samples: StrategySamples, classification: DriverIdentity[]) {
+  const identities = new Map(classification.map(driver => [driver.number, driver]));
+  const recordedNumbers = new Set(samples.stints.map(row => row.driverNumber));
+  const numbers = [...identities.keys()].filter(number => recordedNumbers.delete(number)).concat([...recordedNumbers].sort((a, b) => a - b));
+  const windows = samples.messages?.length ? cautionWindows(samples.messages) : null;
+  const reportedLaps = Math.max(0, ...classification.map(row => row.laps ?? 0));
+  const raceLaps = reportedLaps || Math.max(0, ...samples.stints.map(row => Math.max(row.firstLap ?? 0, row.lastLap ?? 0)));
+
+  const drivers = numbers.map(number => {
+    const identity = identities.get(number);
+    const raw = samples.stints.filter(row => row.driverNumber === number).sort((a, b) => a.stintNumber - b.stintNumber);
+    const pitEvents = samples.pits?.filter(row => row.driverNumber === number);
+    const pitLaps = new Set(pitEvents?.map(row => row.lapNumber));
+    const cleanLaps = windows && pitEvents ? samples.laps?.filter(lap => {
+      if (lap.driverNumber !== number || lap.lapNumber <= 1 || lap.pitOutLap !== false ||
+          pitLaps.has(lap.lapNumber) || raw.some(stint => stint.stintNumber > 1 && stint.firstLap === lap.lapNumber)) return false;
+      const start = Date.parse(lap.startsAt ?? "");
+      const seconds = lap.durationSeconds;
+      if (!Number.isFinite(start) || seconds === null || !Number.isFinite(seconds) || seconds <= 0) return false;
+      const end = start + seconds * 1000;
+      return !windows.some(window => start < window.end && end > window.start);
+    }) ?? [] : [];
+    const stints = raw.map(row => {
+      const { firstLap, lastLap } = row;
+      const length = firstLap !== null && lastLap !== null && firstLap >= 1 && lastLap >= firstLap
+        ? lastLap - firstLap + 1 : null;
+      const times = firstLap !== null && lastLap !== null && length !== null
+        ? cleanLaps.filter(lap => lap.lapNumber >= firstLap && lap.lapNumber <= lastLap) : [];
+      const pace = times.length >= 3 ? times.reduce((total, lap) => total + (lap.durationSeconds ?? 0), 0) / times.length : null;
+      return {
+        number: row.stintNumber, compound: compoundKey(row.compound), firstLap, lastLap, length,
+        tyreAge: row.tyreAgeAtStartLaps, pace, samples: times.length,
+      };
+    });
+    const starting = stints.find(stint => stint.number === 1 && stint.firstLap === 1);
+    const completeSequence = stints.every((stint, index) => stint.number === index + 1);
+    return {
+      number, name: identity?.driver ?? `Car ${number}`, team: identity?.team ?? null,
+      starting: starting?.compound ?? null,
+      // A fresh set of the same compound is still a tyre change. Pit visits are counted independently.
+      changes: completeSequence ? Math.max(0, stints.length - 1) : null,
+      stops: pitEvents ? new Set(pitEvents.map(row => row.timestamp)).size : null,
+      stints,
+    };
+  });
+  return { raceLaps, drivers };
+}
+
+export type RaceStrategyData = ReturnType<typeof buildRaceStrategy>;

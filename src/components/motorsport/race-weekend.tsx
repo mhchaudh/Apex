@@ -5,6 +5,8 @@ import { useSyncExternalStore } from "react";
 import { ArrowLeft } from "lucide-react";
 import { useSeason } from "@/components/preview/season-provider";
 import { EmptyState } from "@/components/ui/empty-state";
+import type { RaceStrategyData } from "@/lib/strategy/stints";
+import { RaceStrategy } from "./race-strategy";
 import { constructorProfileHref, type PodiumPlace, type Race } from "@/data/seasons";
 import type { WeekendResults, WeekendWeather } from "@/lib/seasons/weekend-data";
 import { DriverNumber } from "./driver-number";
@@ -230,7 +232,7 @@ function Results({ rows, path, selectedSession, sessionOptions, teamHref }: {
   );
 }
 
-export function RaceWeekend({ seasonId, race, section, places, results, weather, selectedSession, sessionOptions }: {
+export function RaceWeekend({ seasonId, race, section, places, results, weather, selectedSession, sessionOptions, strategy }: {
   seasonId: string;
   race: Race | undefined;
   section: string;
@@ -239,6 +241,7 @@ export function RaceWeekend({ seasonId, race, section, places, results, weather,
   sessionOptions: string[];
   results: WeekendResults;
   weather: WeekendWeather;
+  strategy: RaceStrategyData | null;
 }) {
   const { selectSeason } = useSeason();
   const path = race ? `/calendar/${seasonId}/${race.id}` : "/calendar";
@@ -292,7 +295,11 @@ export function RaceWeekend({ seasonId, race, section, places, results, weather,
             </div>
           )}
           {section === "results" && <Results rows={results} path={path} selectedSession={selectedSession} sessionOptions={sessionOptions} teamHref={teamHref} />}
-          {section === "strategy" && <EmptyState title="Strategy unavailable" description="Tyre and pit stop analysis is still in development." />}
+          {section === "strategy" && (strategy ? <RaceStrategy key={race.id} data={strategy} /> : (
+            <EmptyState title="Tyre strategy unavailable" description={race.status === "completed"
+              ? "OpenF1 stint data is unavailable for this race."
+              : "Tyre strategy appears after a Grand Prix is complete."} />
+          ))}
           {section === "timeline" && <EmptyState title="Race timeline unavailable" description="Race control events will appear here once the timeline is available." />}
         </>
       )}
