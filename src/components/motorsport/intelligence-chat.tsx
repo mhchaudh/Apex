@@ -2,6 +2,7 @@
 
 import { ArrowRight, ArrowUp, RotateCcw, Square } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useSeason } from "@/components/preview/season-provider";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { isChatMessage, maxPromptLength, recentContext, type ChatEvent, type ChatMessage } from "@/lib/ai/conversation";
@@ -11,7 +12,8 @@ const maxStoredMessages = 100;
 const suggestions = [
   "How does an undercut work?",
   "What changes during a virtual safety car?",
-  "How should I read an F1 telemetry chart?",
+  "What can speed and throttle traces tell me about a lap?",
+  "Who won the latest Grand Prix?",
 ];
 const subscribe = () => () => {};
 
@@ -50,7 +52,7 @@ async function readAnswer(response: Response, update: (answer: string) => void) 
         if (!line) continue;
         const event: ChatEvent = JSON.parse(line);
         if (event.type === "error") throw new Error(event.message);
-        if (event.type === "done" && answer.trim()) return answer;
+        if (event.type === "done" && answer.trim()) return { content: answer, ...(event.grounded ? { grounded: true as const } : {}) };
         if (event.type === "text") {
           answer += event.text;
           update(answer);
@@ -71,6 +73,7 @@ export function IntelligenceChat() {
 }
 
 function Conversation() {
+  const { season } = useSeason();
   const [history, setHistory] = useState(loadHistory);
   const [input, setInput] = useState("");
   const [partial, setPartial] = useState("");
@@ -131,7 +134,7 @@ function Conversation() {
       const response = await fetch("/api/ai", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: recentContext(next) }),
+        body: JSON.stringify({ messages: recentContext(next), season: season.id }),
         signal: controller.signal,
       });
       if (controller.signal.aborted) return;
@@ -139,7 +142,7 @@ function Conversation() {
         if (!controller.signal.aborted) setPartial(text);
       });
       if (!controller.signal.aborted) {
-        store([...next, { role: "assistant", content: answer }]);
+        store([...next, { role: "assistant", ...answer }]);
         setPartial("");
       }
     } catch (failure) {
@@ -153,19 +156,74 @@ function Conversation() {
   }
 
   const last = history.at(-1);
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-y py-2">
-        <p className="text-xs text-muted-foreground">History is saved in this browser. Questions are sent to Gemini.</p>
-        <button type="button" onClick={reset} disabled={!history.length}
-          className="inline-flex min-h-9 items-center gap-2 text-sm text-muted-foreground hover:text-foreground disabled:opacity-40">
-          <RotateCcw aria-hidden="true" className="size-3.5" /> New conversation
-        </button>
+  const empty = history.length === 0;
+  const messageForm = (
+    <form className={empty ? "min-w-0 md:col-start-1 md:row-start-1" : "border-t pt-4"} onSubmit={event => {
+      event.preventDefault();
+      void send(input);
+    }}>
+      <label htmlFor="intelligence-message" className={empty ? "mb-3 block font-display text-2xl leading-none font-semibold" : "sr-only"}>
+        {empty ? "Ask a question" : "Message"}
+      </label>
+      <div className="flex items-end gap-2 rounded-sm border bg-card p-2 focus-within:border-muted-foreground">
+        <textarea id="intelligence-message" ref={composer} value={input} rows={empty ? 4 : 2} maxLength={maxPromptLength}
+          placeholder={empty ? "Ask about F1 rules, race strategy, or telemetry…" : "Ask a follow-up…"}
+          onChange={event => setInput(event.target.value)}
+          onKeyDown={event => {
+            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              if (!pending) void send(input);
+            }
+          }}
+          className="min-w-0 flex-1 resize-y bg-transparent px-2 py-1.5 text-sm outline-none" />
+        {pending ? (
+          <button type="button" onClick={stop} aria-label="Stop response" className="grid size-9 shrink-0 place-items-center rounded-sm border hover:bg-muted">
+            <Square aria-hidden="true" className="size-4" />
+          </button>
+        ) : (
+          <button type="submit" disabled={!input.trim()} aria-label="Send message"
+            className="grid size-9 shrink-0 place-items-center rounded-sm bg-primary text-primary-foreground disabled:opacity-50">
+            <ArrowUp aria-hidden="true" className="size-4" />
+          </button>
+        )}
       </div>
-      {history.length === 0 ? (
-        <div className="py-6 sm:py-9">
-          <h2 className="font-display text-2xl font-semibold">Suggested questions</h2>
-          <ul className="mt-3 max-w-lg divide-y border-y">
+      <p className="mt-2 text-xs text-muted-foreground">History is saved in this browser. Questions are sent to Gemini.</p>
+    </form>
+  );
+
+  return (
+    <div className={empty ? "grid gap-7 border-t pt-5 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:gap-10 md:pt-7" : "space-y-4"}>
+      {!empty && (
+        <>
+          <div className="flex justify-end border-y py-1">
+            <button type="button" onClick={reset}
+              className="inline-flex min-h-9 items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+              <RotateCcw aria-hidden="true" className="size-3.5" /> New conversation
+            </button>
+          </div>
+          <div ref={transcript} role="log" aria-label="Conversation" aria-live="off" tabIndex={0}
+            onScroll={event => {
+              const { scrollTop, scrollHeight, clientHeight } = event.currentTarget;
+              follow.current = scrollHeight - clientHeight - scrollTop < 64;
+            }}
+            className="max-h-[54vh] space-y-5 overflow-y-auto pr-2 sm:max-h-[62vh]">
+            {history.map((message, index) => <Message key={index} message={message} />)}
+            {partial && <Message message={{ role: "assistant", content: partial }} />}
+            {pending && !partial && <p role="status" className="py-2 text-sm text-muted-foreground">Waiting for Gemini…</p>}
+          </div>
+        </>
+      )}
+      {error && <p role="alert" className="border-t pt-3 text-sm text-primary">{error}</p>}
+      {!pending && last?.role === "user" && (
+        <button type="button" onClick={() => void send(last.content)} className="text-sm font-medium underline underline-offset-4">
+          Retry last question
+        </button>
+      )}
+      {messageForm}
+      {empty && (
+        <div className="min-w-0 md:col-start-2 md:row-start-1">
+          <h2 className="font-display text-2xl leading-none font-semibold">Suggested questions</h2>
+          <ul className="mt-3 divide-y border-y">
             {suggestions.map(question => (
               <li key={question}>
                 <button type="button" onClick={() => void send(question)}
@@ -176,49 +234,7 @@ function Conversation() {
             ))}
           </ul>
         </div>
-      ) : (
-        <div ref={transcript} role="log" aria-label="Conversation" aria-live="off" tabIndex={0}
-          onScroll={event => {
-            const { scrollTop, scrollHeight, clientHeight } = event.currentTarget;
-            follow.current = scrollHeight - clientHeight - scrollTop < 64;
-          }}
-          className="max-h-[54vh] space-y-5 overflow-y-auto pr-2 sm:max-h-[62vh]">
-          {history.map((message, index) => <Message key={index} message={message} />)}
-          {partial && <Message message={{ role: "assistant", content: partial }} />}
-          {pending && !partial && <p role="status" className="py-2 text-sm text-muted-foreground">Waiting for Gemini…</p>}
-        </div>
       )}
-      {error && <p role="alert" className="border-t pt-3 text-sm text-primary">{error}</p>}
-      {!pending && last?.role === "user" && (
-        <button type="button" onClick={() => void send(last.content)} className="text-sm font-medium underline underline-offset-4">
-          Retry last question
-        </button>
-      )}
-      <form className="flex items-end gap-2 border-t pt-4" onSubmit={event => {
-        event.preventDefault();
-        void send(input);
-      }}>
-        <label htmlFor="intelligence-message" className="sr-only">Message</label>
-        <textarea id="intelligence-message" ref={composer} value={input} rows={2} maxLength={maxPromptLength}
-          placeholder="Ask about Formula 1…" onChange={event => setInput(event.target.value)}
-          onKeyDown={event => {
-            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-              event.preventDefault();
-              if (!pending) void send(input);
-            }
-          }}
-          className="min-w-0 flex-1 resize-y rounded-sm border bg-card px-3 py-2 text-sm" />
-        {pending ? (
-          <button type="button" onClick={stop} aria-label="Stop response" className="grid size-10 shrink-0 place-items-center rounded-sm border hover:bg-muted">
-            <Square aria-hidden="true" className="size-4" />
-          </button>
-        ) : (
-          <button type="submit" disabled={!input.trim()} aria-label="Send message"
-            className="grid size-10 shrink-0 place-items-center rounded-sm bg-primary text-primary-foreground disabled:opacity-50">
-            <ArrowUp aria-hidden="true" className="size-4" />
-          </button>
-        )}
-      </form>
     </div>
   );
 }

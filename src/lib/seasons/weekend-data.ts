@@ -10,7 +10,7 @@ import { jolpica } from "../f1/index";
 import { openF1, openF1SessionKinds } from "../f1/openf1";
 import { getRoundResults } from "./catalog";
 
-const loadImportedResults = unstable_cache(async (season: number, round: number, kind: string) =>
+export const loadImportedResults = unstable_cache(async (season: number, round: number, kind: string) =>
   withDatabase(db => db.select({
     id: drivers.id,
     driver: sql<string>`concat(${drivers.givenName}, ' ', ${drivers.familyName})`,

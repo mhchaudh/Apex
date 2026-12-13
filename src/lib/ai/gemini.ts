@@ -3,14 +3,10 @@ import "server-only";
 import { ApiError, GoogleGenAI } from "@google/genai";
 import { maxReplyLength, type ChatEvent, type ChatMessage } from "./conversation";
 
+import { f1KnowledgePrompt } from "./f1-knowledge";
+
 const defaultModel = "gemini-3.5-flash-lite";
 const freeModels = new Set([defaultModel, "gemini-3.1-flash-lite"]);
-const systemInstruction = [
-  "You are APEX Intelligence, a concise Formula 1 assistant.",
-  "Help with F1 rules, strategy, terminology, and historical context. Use clear Markdown when helpful.",
-  "You have no live data, browsing, database access, or tools. Explain that limitation when it matters.",
-  "Do not invent results, sources, race data, or telemetry. Acknowledge uncertainty about recent facts.",
-].join(" ");
 
 export function geminiConfig() {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
@@ -34,7 +30,7 @@ export async function streamGemini(config: NonNullable<ReturnType<typeof geminiC
   return client.models.generateContentStream({
     model: config.model,
     contents: messages.map(({ role, content }) => ({ role: role === "assistant" ? "model" : "user", parts: [{ text: content }] })),
-    config: { systemInstruction, maxOutputTokens: 1536, abortSignal: signal },
+    config: { systemInstruction: f1KnowledgePrompt, maxOutputTokens: 1536, abortSignal: signal },
   });
 }
 

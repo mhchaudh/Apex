@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "APEX Intelligence" };
 
 export default function AiPage() {
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-4xl">
       <PageHeading title="APEX Intelligence" showSeason={false} />
       <IntelligenceChat />
     </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSeason } from "@/components/preview/season-provider";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -21,7 +21,8 @@ export function ChampionshipStandings({ initialKind, initialSeason, initialRound
   initialSeason?: string;
   initialRound?: number;
 }) {
-  const { season } = useSeason();
+  const { season, seasons, selectSeason } = useSeason();
+  const appliedSeason = useRef(false);
   const [kind, setKind] = useState(initialKind);
   const [selection, setSelection] = useState({ season: initialSeason, round: initialRound });
   const rounds = completedRounds(season.races);
@@ -30,6 +31,12 @@ export function ChampionshipStandings({ initialKind, initialSeason, initialRound
   const url = season.source === "f1" && activeRound
     ? `/api/standings?season=${season.id}&round=${activeRound.round}&kind=${kind}` : null;
   const [response, setResponse] = useState<{ url: string; rows: ChampionshipRow[] | null }>();
+
+  useEffect(() => {
+    if (appliedSeason.current || !initialSeason || !seasons.some(option => option.id === initialSeason)) return;
+    appliedSeason.current = true;
+    if (season.id !== initialSeason) selectSeason(initialSeason);
+  }, [initialSeason, season.id, seasons, selectSeason]);
 
   useEffect(() => {
     if (!url) return;
