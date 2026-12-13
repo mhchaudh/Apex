@@ -173,6 +173,19 @@ export function createOpenF1Client(options?: ClientOptions) {
     }));
   }
 
+  async function getPublishedSessions(season: number) {
+    if (!Number.isInteger(season) || season < 2023 || season > 9999) return [];
+    return get(new URL(`sessions?year=${season}`, base), data => list(data, "sessions", (value, path) => {
+      const row = record(value, path);
+      return {
+        meetingKey: integer(row.meeting_key, `${path}.meeting_key`),
+        name: string(row.session_name, `${path}.session_name`),
+        startsAt: nullable(row.date_start, `${path}.date_start`, timestamp),
+        cancelled: nullable(row.is_cancelled, `${path}.is_cancelled`, boolean),
+      };
+    }));
+  }
+
   async function getSessions(season: number): Promise<HistoricalSession[]> {
     if (!Number.isSafeInteger(season) || season < 2023 || season > 9999) {
       throw new F1ProviderError(source, "sessions", "invalid-input", "Provide a season year from 2023 onward");
@@ -264,6 +277,7 @@ export function createOpenF1Client(options?: ClientOptions) {
 
   return {
     getSessions,
+    getPublishedSessions,
     getMeetingSchedules,
     getHistoricalSession,
     getHistoricalSessionData,

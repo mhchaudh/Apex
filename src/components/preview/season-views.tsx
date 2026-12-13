@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowRight, MessageSquare } from "lucide-react";
 import { TeamCar } from "@/components/motorsport/team-artwork";
 import { DriverCard, TeamCard } from "@/components/motorsport/grid-cards";
-import { FeaturedRace, RaceCard } from "@/components/motorsport/race-card";
+import { FeaturedRace } from "@/components/motorsport/race-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { Driver, SeasonView } from "@/data/seasons";
 import { useSeason } from "./season-provider";
@@ -140,36 +140,6 @@ export function HomeOverview() {
           </time>
         </p>
       )}
-    </div>
-  );
-}
-
-export function CalendarOverview() {
-  const { season } = useSeason();
-  const groups = [
-    { title: "Race weekends underway", status: "in-progress" },
-    { title: "Upcoming rounds", status: "upcoming" },
-    { title: "Completed rounds", status: "completed" },
-    { title: "Rounds without published results", status: "results-unavailable" },
-    { title: "Cancelled rounds", status: "cancelled" },
-  ];
-
-  if (!season.races.length) {
-    return <EmptyState title="Calendar unavailable" description="No rounds have been published for this season." />;
-  }
-
-  return (
-    <div className="space-y-8">
-      {groups.map(({ title, status }) => {
-        const races = season.races.filter(race => race.status === status);
-        return races.length ? (
-          <PreviewList key={status} title={title}>
-            <div className="grid gap-x-10 md:grid-cols-2">
-              {races.map(race => <RaceCard key={race.id} race={race} className={listRow} />)}
-            </div>
-          </PreviewList>
-        ) : null;
-      })}
     </div>
   );
 }

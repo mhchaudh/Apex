@@ -23,6 +23,8 @@ export function presentCalendar(
     circuit: race.circuit.name,
     location: [race.circuit.locality, race.circuit.country].filter(Boolean).join(", "),
     round: race.round,
+    country: race.circuit.country,
+    meetingKey: race.meetingKey,
     ...formatDates(Math.min(startsAt, Date.parse(race.date)), race.date),
     status,
     endsAt,
@@ -32,7 +34,7 @@ export function presentCalendar(
       ...(race.meetingStartsAt && !race.sessions.some(session => session.startsAt &&
         Date.parse(session.startsAt) <= Date.parse(race.meetingStartsAt ?? "")) ?
         [{ kind: "weekend", startsAt: race.meetingStartsAt }] : []),
-    ].flatMap(event => event.startsAt ? [{ kind: event.kind, startsAt: event.startsAt }] : []),
+    ].map(event => ({ kind: event.kind, startsAt: event.startsAt, date: "date" in event ? event.date : undefined })),
     ...circuitMedia(race.circuit.circuitId, race.circuitKey),
   }));
   return {

@@ -62,7 +62,7 @@ export function resolveCalendar(season: SeasonSchedule, now: number) {
     else if (startsAt > now) status = "upcoming";
     else if (endsAt > now) status = "in-progress";
     else status = "results-unavailable";
-    return { race: { ...race, circuitKey: meeting?.circuitKey, meetingStartsAt: meeting?.startsAt }, startsAt, endsAt, status };
+    return { race: { ...race, circuitKey: meeting?.circuitKey, meetingKey: meeting?.key, meetingStartsAt: meeting?.startsAt }, startsAt, endsAt, status };
   });
 
   // OpenF1 publishes some calendars or cancellations before they appear in Jolpica.

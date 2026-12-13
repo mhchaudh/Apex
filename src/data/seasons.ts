@@ -5,6 +5,8 @@ export type Race = {
   name: string;
   circuit: string;
   location: string;
+  country?: string | null;
+  meetingKey?: number;
   round: number | null;
   days: string;
   month: string;
@@ -35,7 +37,7 @@ export type Driver = {
   position?: number | null;
 };
 
-export type ScheduledSession = { kind: string; startsAt: string };
+export type ScheduledSession = { kind: string; startsAt: string | null; date?: string; cancelled?: boolean };
 export type PodiumPlace = { position: number; driver: string; team: string | null };
 
 export type SeasonView = {

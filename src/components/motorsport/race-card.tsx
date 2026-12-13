@@ -8,7 +8,7 @@ import type { Race } from "@/data/seasons";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 
-function CircuitTrace({ race, className }: { race: Race; className?: string }) {
+export function CircuitTrace({ race, className }: { race: Race; className?: string }) {
   if (!race.traceArtwork) return null;
   const style = {
     "--circuit-image": `url("${race.traceArtwork}")`,

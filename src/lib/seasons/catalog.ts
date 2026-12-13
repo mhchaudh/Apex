@@ -9,6 +9,7 @@ import { resolveSeasons } from "./resolve.ts";
 
 const cacheOptions = { revalidate: 900 };
 const getCalendar = unstable_cache(jolpica.getCalendar, ["season-calendar-v1"], cacheOptions);
+const getPublishedSessions = unstable_cache(openF1.getPublishedSessions, ["published-sessions-v1"], cacheOptions);
 const getMeetings = unstable_cache(openF1.getMeetingSchedules, ["season-meetings-v1"], cacheOptions);
 const getWinners = unstable_cache(jolpica.getRaceWinners, ["season-winners-v1"], cacheOptions);
 const getDrivers = unstable_cache(jolpica.getDriverStandings, ["season-driver-standings-v1"], cacheOptions);
@@ -69,5 +70,25 @@ export async function loadSeasonCatalog(now = new Date()): Promise<SeasonCatalog
   const seasons: SeasonView[] = [primary];
   if (previous) seasons.push(previous);
   if (selection.upcoming) seasons.push(presentCalendar(selection.upcoming, "upcoming"));
-  return { primaryId: primary.id, seasons: await enrichHomepage(seasons), refreshAt: selection.refreshAt, evaluatedAt: now.valueOf() };
+  const sessionKinds: Record<string, string> = {
+    "Practice 1": "practice1", "Practice 2": "practice2", "Practice 3": "practice3",
+    Qualifying: "qualifying", Race: "race", Sprint: "sprint",
+    "Sprint Qualifying": "sprintQualifying", "Sprint Shootout": "sprintShootout",
+  };
+  const enriched = await Promise.all(seasons.map(async view => {
+    if (!view.races.some(race => race.meetingKey && race.status !== "cancelled" &&
+      !race.sessions?.some(session => session.kind !== "weekend" && session.startsAt))) return view;
+    const published = await getPublishedSessions(Number(view.id)).catch(() => []);
+    return { ...view, races: view.races.map(race => {
+      const schedule = new Map(race.sessions?.map(row => [row.kind, row]));
+      for (const row of published) {
+        if (row.meetingKey !== race.meetingKey || !Object.hasOwn(sessionKinds, row.name)) continue;
+        const kind = sessionKinds[row.name];
+        if (row.cancelled) schedule.set(kind, { kind, startsAt: null, cancelled: true });
+        else if (!schedule.get(kind)?.startsAt) schedule.set(kind, { kind, startsAt: row.startsAt, date: row.startsAt?.slice(0, 10) });
+      }
+      return { ...race, sessions: [...schedule.values()] };
+    }) };
+  }));
+  return { primaryId: primary.id, seasons: await enrichHomepage(enriched), refreshAt: selection.refreshAt, evaluatedAt: now.valueOf() };
 }
