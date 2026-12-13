@@ -7,7 +7,7 @@ import { TeamCar } from "@/components/motorsport/team-artwork";
 import { DriverCard, TeamCard } from "@/components/motorsport/grid-cards";
 import { FeaturedRace } from "@/components/motorsport/race-card";
 import { EmptyState } from "@/components/ui/empty-state";
-import type { Driver, SeasonView } from "@/data/seasons";
+import { driverProfileHref, type Driver, type SeasonView } from "@/data/seasons";
 import { useSeason } from "./season-provider";
 import { SessionCountdown } from "@/components/motorsport/session-countdown";
 
@@ -96,15 +96,23 @@ export function HomeOverview() {
             {latestRace && <p className="mb-2 text-xs text-muted-foreground">{latestRace.name}</p>}
             {podium ? (
               <ol className="divide-y border-y">
-                {podium.places.map(place => (
-                  <li key={place.position} className="flex min-h-12 items-center gap-3 py-2">
-                    <span className="w-6 shrink-0 font-mono text-sm text-primary">P{place.position}</span>
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold">{place.driver}</p>
-                      {place.team && <p className="text-xs text-muted-foreground">{place.team}</p>}
-                    </div>
-                  </li>
-                ))}
+                {podium.places.map(place => {
+                  const driver = season.drivers.find(entry => entry.name === place.driver);
+                  return (
+                    <li key={place.position} className="flex min-h-12 items-center gap-3 py-2">
+                      <span className="w-6 shrink-0 font-mono text-sm text-primary">P{place.position}</span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold">
+                          {driver ? (
+                            <Link href={`${driverProfileHref(season.id, driver.id)}?from=home`} prefetch={false}
+                              className="hover:text-primary hover:underline">{place.driver}</Link>
+                          ) : place.driver}
+                        </p>
+                        {place.team && <p className="text-xs text-muted-foreground">{place.team}</p>}
+                      </div>
+                    </li>
+                  );
+                })}
               </ol>
             ) : <p className="border-t pt-3 text-sm text-muted-foreground">No podium results available.</p>}
           </PreviewList>
@@ -119,7 +127,8 @@ export function HomeOverview() {
       <div className="grid gap-8 md:grid-cols-2">
         <PreviewList title="Top drivers" link={{ href: "/standings", label: "Full standings" }}>
           {leaders.map((driver, index) => (
-            <DriverCard key={driver.id} driver={driver} rank={driver.position === undefined ? index + 1 : driver.position} className={listRow} />
+            <DriverCard key={driver.id} driver={driver} rank={driver.position === undefined ? index + 1 : driver.position} className={listRow}
+              href={`${driverProfileHref(season.id, driver.id)}?from=home`} />
           ))}
           {!leaders.length && <p className="border-t pt-3 text-sm text-muted-foreground">Driver standings unavailable.</p>}
         </PreviewList>
@@ -168,7 +177,8 @@ export function GridOverview() {
                 className={`${listRow} mt-2 border-t-0`}
               />
               {drivers.map((driver) => (
-                <DriverCard key={driver.id} driver={driver} className={listRow} showTeam={false} />
+                <DriverCard key={driver.id} driver={driver} className={listRow} showTeam={false}
+                  href={driverProfileHref(season.id, driver.id)} />
               ))}
             </section>
           );
@@ -176,7 +186,8 @@ export function GridOverview() {
       </div>
       {!!unassigned.length && (
         <PreviewList title="Drivers without a confirmed team">
-          {unassigned.map(driver => <DriverCard key={driver.id} driver={driver} className={listRow} showTeam={false} />)}
+          {unassigned.map(driver => <DriverCard key={driver.id} driver={driver} className={listRow} showTeam={false}
+                  href={driverProfileHref(season.id, driver.id)} />)}
         </PreviewList>
       )}
     </div>

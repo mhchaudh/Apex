@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { useSeason } from "@/components/preview/season-provider";
 import { EmptyState } from "@/components/ui/empty-state";
+import { driverProfileHref } from "@/data/seasons";
 import { completedRounds, type Championship, type ChampionshipRow } from "@/data/standings";
 import { DriverNumber } from "./driver-number";
 import { TeamEmblem } from "./team-artwork";
@@ -94,7 +95,9 @@ export function ChampionshipStandings({ initialKind, initialSeason, initialRound
           <tbody className="divide-y">
             {current.rows.map(row => {
               const leader = row.position !== null && row.position >= 1 && row.position <= 3;
-              const href = `/standings/${season.id}/${kind}/${encodeURIComponent(row.id)}?round=${activeRound.round}`;
+              const href = kind === "drivers"
+                ? `${driverProfileHref(season.id, row.id)}?from=standings&round=${activeRound.round}`
+                : `/standings/${season.id}/constructors/${encodeURIComponent(row.id)}?round=${activeRound.round}`;
               return (
                 <tr key={row.id} className={leader ? "bg-muted/25" : undefined}>
                   <td className={`w-12 px-2 py-3 font-mono sm:w-16 sm:px-4 ${leader ? "font-semibold text-primary" : "text-muted-foreground"}`}>

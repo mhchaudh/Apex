@@ -1,6 +1,6 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { BackToStandings } from "@/components/motorsport/championship-standings";
-import { DriverNumber } from "@/components/motorsport/driver-number";
+import { driverProfileHref } from "@/data/seasons";
 import { TeamEmblem } from "@/components/motorsport/team-artwork";
 import { EmptyState } from "@/components/ui/empty-state";
 import { completedRounds } from "@/data/standings";
@@ -17,6 +17,7 @@ export default async function ChampionshipProfile({ params, searchParams }: {
   const rounds = completedRounds(season?.races ?? []);
   const race = query.round === undefined ? rounds[0] : rounds.find(race => race.round === Number(query.round));
   if (!season || !race) notFound();
+  if (kind === "drivers") redirect(`${driverProfileHref(seasonId, entryId)}?from=standings&round=${race.round}`);
 
   const rows = await loadChampionship(seasonId, race.round, kind).catch(() => null);
   const entry = rows?.find(row => row.id === entryId);
@@ -32,9 +33,7 @@ export default async function ChampionshipProfile({ params, searchParams }: {
             <div className="flex items-center gap-3">
               {entry.team && <TeamEmblem team={entry.team} className="size-8 shrink-0" />}
               <h1 className="font-display text-5xl font-bold sm:text-6xl">{entry.name}</h1>
-              {kind === "drivers" && <DriverNumber number={entry.number ?? null} artwork={entry.numberArtwork} colour={entry.team?.color} />}
             </div>
-            {kind === "drivers" && entry.team && <p className="mt-2 text-sm text-muted-foreground">{entry.team.name}</p>}
           </header>
           <dl className="grid max-w-xl grid-cols-3 gap-3 border-y py-4">
             <div><dt className="text-xs text-muted-foreground">Position</dt><dd className="mt-1 font-mono text-lg">{entry.position ?? (entry.classification || "–")}</dd></div>

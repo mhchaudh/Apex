@@ -173,6 +173,14 @@ const driverNumbers: Readonly<Record<string, Readonly<Record<string, readonly [n
   },
 };
 
+export function driverPortraitMedia(seasonId: string, driverId: string) {
+  const season = driverNumbers[seasonId];
+  const graphic = season && Object.hasOwn(season, driverId) ? season[driverId] : undefined;
+  if (!graphic) return undefined;
+  const [, team, driver] = graphic;
+  return `${cdn}/c_fill,g_north,w_480,h_540/q_auto:best/v1740000001/common/f1/${seasonId}/${team}/${driver}/${seasonId}${team}${driver}right.webp`;
+}
+
 export function driverNumberMedia(seasonId: string, driverId: string, number: number | null, colour?: string) {
   const season = driverNumbers[seasonId];
   const graphic = season && Object.hasOwn(season, driverId) ? season[driverId] : undefined;

@@ -70,11 +70,12 @@ export function addChampionship(
     const team = result?.constructor ?? (standing?.constructors.length === 1 ? standing.constructors[0] : null);
     const teamId = team?.constructorId;
     const number = result?.carNumber ?? null;
-    const driverTeam = teamId ? teams.get(teamId) ?? null : null;
     if (teamId && !teams.has(teamId)) teams.set(teamId, { id: teamId, name: team.name, ...teamMedia(view.id, teamId) });
+    const driverTeam = teamId ? teams.get(teamId) ?? null : null;
     return {
       id: driver.driverId,
       name: `${driver.givenName} ${driver.familyName}`,
+      nationality: driver.nationality,
       number,
       numberArtwork: driverNumberMedia(view.id, driver.driverId, number, driverTeam?.color),
       team: driverTeam,

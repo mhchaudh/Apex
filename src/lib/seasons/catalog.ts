@@ -16,7 +16,7 @@ const getMeetings = unstable_cache(openF1.getMeetingSchedules, ["season-meetings
 const getWinners = unstable_cache(jolpica.getRaceWinners, ["season-winners-v1"], cacheOptions);
 export const getDriverStandings = unstable_cache(jolpica.getDriverStandings, ["season-driver-standings-v1"], cacheOptions);
 export const getConstructorStandings = unstable_cache(jolpica.getConstructorStandings, ["season-constructor-standings-v1"], cacheOptions);
-const getDriverResults = unstable_cache(jolpica.getDriverRaceResults, ["season-driver-classifications-v1"], cacheOptions);
+export const getDriverResults = unstable_cache(jolpica.getDriverRaceResults, ["season-driver-classifications-v1"], cacheOptions);
 export const getRoundResults = unstable_cache(jolpica.getRaceResults, ["season-round-classifications-v1"], cacheOptions);
 
 export async function getDriverRaceEntryAtRound(year: number, driverId: string, round: number) {

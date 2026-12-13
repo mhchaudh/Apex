@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { Driver, Team } from "@/data/seasons";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
@@ -11,6 +12,7 @@ type DriverCardProps = {
   rank?: number | null;
   className?: string;
   showTeam?: boolean;
+  href?: string;
 };
 
 function Points({ value }: { value: number }) {
@@ -21,7 +23,7 @@ function Points({ value }: { value: number }) {
   );
 }
 
-export function DriverCard({ driver, rank, className, showTeam = true }: DriverCardProps) {
+export function DriverCard({ driver, rank, className, showTeam = true, href }: DriverCardProps) {
   return (
     <Card className={cn("flex min-h-14 items-center gap-3 px-4 py-2.5 sm:gap-4", className)}>
       {rank != null && (
@@ -32,7 +34,9 @@ export function DriverCard({ driver, rank, className, showTeam = true }: DriverC
 
       <div className="min-w-0 flex-1">
         <h3 className="flex min-w-0 items-center gap-2 text-sm font-semibold">
-          <span className="min-w-0">{driver.name}</span>
+          {href ? (
+            <Link href={href} prefetch={false} className="min-w-0 hover:text-primary hover:underline">{driver.name}</Link>
+          ) : <span className="min-w-0">{driver.name}</span>}
           <DriverNumber number={driver.number} artwork={driver.numberArtwork} colour={driver.team?.color} />
         </h3>
         {showTeam && driver.team && (

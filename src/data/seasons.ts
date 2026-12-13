@@ -32,6 +32,7 @@ export type Driver = {
   id: string;
   name: string;
   number: number | null;
+  nationality?: string | null;
   numberArtwork?: string;
   team: Team | null;
   points: number | null;
@@ -59,3 +60,7 @@ export type SeasonCatalog = {
   refreshAt: number;
   evaluatedAt: number;
 };
+
+export function driverProfileHref(seasonId: string, driverId: string) {
+  return `/grid/${encodeURIComponent(seasonId)}/${encodeURIComponent(driverId)}`;
+}

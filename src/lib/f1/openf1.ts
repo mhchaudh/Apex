@@ -61,6 +61,7 @@ function driverProfile(row: Record<string, unknown>, path: string) {
   return {
     ...sessionDriver(row, path),
     name: nullable(row.full_name, `${path}.full_name`, string),
+    headshotUrl: nullable(row.headshot_url, `${path}.headshot_url`, string),
     team: nullable(row.team_name, `${path}.team_name`, string),
     colour: nullable(row.team_colour, `${path}.team_colour`, string),
   };
@@ -310,6 +311,7 @@ export function createOpenF1Client(options?: ClientOptions) {
   return {
     getSessions,
     getPublishedSessions,
+    getHistoricalDrivers: (sessionKey: number, driverNumber?: number) => getSessionData("drivers", driverProfile, sessionKey, driverNumber),
     async getHistoricalClassification(sessionKey: number) {
       const session = await getHistoricalSession(sessionKey);
       const results = await readSessionData("session_result", classification, session);

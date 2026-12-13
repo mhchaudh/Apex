@@ -106,7 +106,7 @@ function result(value: unknown, path: string, key: ReturnType<typeof raceKey>) {
     lapsCompleted: nullable(row.laps, `${path}.laps`, integerString),
     status: nullable(row.status, `${path}.status`, string),
     fastestLap: nullable(row.FastestLap, `${path}.FastestLap`, fastestLap),
-    timeText: nullable(time?.time, `${path}.Time.time`, string),
+    timeText: time?.time === "" ? null : nullable(time?.time, `${path}.Time.time`, string),
     timeMilliseconds: nullable(time?.millis, `${path}.Time.millis`, integerString),
   };
 }
