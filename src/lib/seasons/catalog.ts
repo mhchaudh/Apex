@@ -14,8 +14,8 @@ const getCalendar = unstable_cache(jolpica.getCalendar, ["season-calendar-v1"], 
 const getPublishedSessions = unstable_cache(openF1.getPublishedSessions, ["published-sessions-v1"], cacheOptions);
 const getMeetings = unstable_cache(openF1.getMeetingSchedules, ["season-meetings-v1"], cacheOptions);
 const getWinners = unstable_cache(jolpica.getRaceWinners, ["season-winners-v1"], cacheOptions);
-const getDrivers = unstable_cache(jolpica.getDriverStandings, ["season-driver-standings-v1"], cacheOptions);
-const getConstructors = unstable_cache(jolpica.getConstructorStandings, ["season-constructor-standings-v1"], cacheOptions);
+export const getDriverStandings = unstable_cache(jolpica.getDriverStandings, ["season-driver-standings-v1"], cacheOptions);
+export const getConstructorStandings = unstable_cache(jolpica.getConstructorStandings, ["season-constructor-standings-v1"], cacheOptions);
 const getDriverResults = unstable_cache(jolpica.getDriverRaceResults, ["season-driver-classifications-v1"], cacheOptions);
 export const getRoundResults = unstable_cache(jolpica.getRaceResults, ["season-round-classifications-v1"], cacheOptions);
 
@@ -43,8 +43,8 @@ export const loadSeasonCatalog = cache(async (now = new Date()): Promise<SeasonC
     const view = presentCalendar(calendar, phase);
     const latest = calendar.races.findLast(race => race.status === "completed");
     const [drivers, constructors, results] = await Promise.all([
-      getDrivers(calendar.year).catch(() => []),
-      getConstructors(calendar.year).catch(() => []),
+      getDriverStandings(calendar.year).catch(() => []),
+      getConstructorStandings(calendar.year).catch(() => []),
       latest?.race.round != null ? getRoundResults(calendar.year, latest.race.round).catch(() => []) : [],
     ]);
     // Use the most recent classification in this season for drivers absent from the latest race.

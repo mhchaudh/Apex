@@ -144,46 +144,6 @@ export function HomeOverview() {
   );
 }
 
-export function StandingsOverview() {
-  const { season } = useSeason();
-  if (season.phase === "upcoming") return <CalendarOnly />;
-  const drivers = rankedDrivers(season);
-  const teams = season.teams.map(team => {
-    const members = drivers.filter(driver => driver.team?.id === team.id);
-    const points = season.source === "demo" ? members.reduce((total, driver) => total + driver.points, 0) : team.points;
-    return { team, members, points };
-  }).filter(row => row.points !== undefined).sort((left, right) => season.source === "demo"
-    ? (right.points ?? 0) - (left.points ?? 0)
-    : (left.team.position ?? Infinity) - (right.team.position ?? Infinity));
-  if (!drivers.length && !teams.length) {
-    return <EmptyState title="Standings unavailable" description="Championship standings have yet to be published." />;
-  }
-
-  return (
-    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-      <PreviewList title="Drivers">
-        {!drivers.length && <p className="border-t py-3 text-sm text-muted-foreground">Driver standings unavailable.</p>}
-        {drivers.map((driver, index) => (
-          <DriverCard key={driver.id} driver={driver} rank={driver.position === undefined ? index + 1 : driver.position} className={listRow} />
-        ))}
-      </PreviewList>
-
-      <PreviewList title="Teams">
-        {!teams.length && <p className="border-t py-3 text-sm text-muted-foreground">Constructor standings unavailable.</p>}
-        {teams.map(({ team, members, points }) => (
-          <TeamCard
-            key={team.id}
-            team={team}
-            detail={members.map((driver) => driver.name).join(" · ")}
-            points={points}
-            className={listRow}
-          />
-        ))}
-      </PreviewList>
-    </div>
-  );
-}
-
 export function GridOverview() {
   const { season } = useSeason();
 
