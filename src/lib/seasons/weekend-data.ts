@@ -21,13 +21,16 @@ const loadImportedResults = unstable_cache(async (season: number, round: number,
     status: sessionResults.status,
     time: sessionResults.timeText,
     points: sessionResults.points,
+    grid: sessionResults.gridPosition,
+    laps: sessionResults.lapsCompleted,
+    fastestLap: sessionResults.fastestLap,
   }).from(sessions)
     .innerJoin(sessionResults, eq(sessionResults.sessionId, sessions.id))
     .innerJoin(seasonEntries, eq(seasonEntries.id, sessionResults.entryId))
     .innerJoin(drivers, eq(drivers.id, seasonEntries.driverId))
     .leftJoin(constructors, eq(constructors.id, seasonEntries.constructorId))
     .where(and(eq(sessions.season, season), eq(sessions.round, round), eq(sessions.kind, kind)))
-    .orderBy(asc(sessionResults.position))), ["weekend-results-v2"], { revalidate: 60 });
+    .orderBy(asc(sessionResults.position))), ["weekend-results-v3"], { revalidate: 60 });
 
 const loadWeather = unstable_cache(async (season: number, round: number) =>
   withDatabase(db => db.select({
@@ -53,13 +56,19 @@ type Result = {
   status: string | null;
   time: string | null;
   points: number | null;
+  grid?: number | null;
+  laps?: number | null;
+  fastestLap?: { rank: number | null; timeText: string | null } | null;
+  segments?: (string | null)[];
+  gap?: string | null;
 };
 
 export type WeekendResults = Result[];
 
+const loadQualifying = unstable_cache(jolpica.getQualifyingResults, ["weekend-qualifying-v1"], { revalidate: 900 });
 const loadSprint = unstable_cache(jolpica.getSprintResults, ["weekend-sprint-v1"], { revalidate: 900 });
 const loadMeetingSessions = unstable_cache(openF1.getSessions, ["weekend-historical-sessions-v1"], { revalidate: 300 });
-const loadHistoricalClassification = unstable_cache(openF1.getHistoricalClassification, ["weekend-openf1-classification-v1"], { revalidate: 300 });
+const loadHistoricalClassification = unstable_cache(openF1.getHistoricalClassification, ["weekend-openf1-classification-v2"], { revalidate: 300 });
 
 function resultTime(seconds: number) {
   const milliseconds = Math.round(seconds * 1000);
@@ -90,29 +99,46 @@ async function resultsForSession(season: SeasonView, race: Race, kind: string): 
       status: row.status,
       time: row.timeText,
       points: row.points,
+      grid: row.gridPosition,
+      laps: row.lapsCompleted,
+      fastestLap: row.fastestLap,
     }, row.constructor?.constructorId ?? null)).sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity));
   }
 
-  if (!race.meetingKey) return [];
+  const jolpicaQualifying = async () => {
+    if (kind !== "qualifying" || round === null) return [];
+    const rows = await loadQualifying(year, round).catch(() => []);
+    return rows.filter(row => row.season === year && row.round === round).map(row => withArtwork({
+      id: row.driver.driverId, driver: `${row.driver.givenName} ${row.driver.familyName}`,
+      number: row.carNumber, team: row.constructor?.name ?? null,
+      position: row.position, classification: String(row.position), status: null, time: null,
+      points: null, segments: row.segments,
+    }, row.constructor?.constructorId ?? null)).sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity));
+  };
+  if (!race.meetingKey) return jolpicaQualifying();
   const historical = await loadMeetingSessions(year, race.meetingKey).catch(() => []);
   const session = historical.find(row => openF1SessionKinds[row.name] === kind);
-  if (!session) return [];
+  if (!session) return jolpicaQualifying();
   const data = await loadHistoricalClassification(session.sessionKey).catch(() => null);
-  if (!data) return [];
+  if (!data?.results.length) return jolpicaQualifying();
   return data.results.map(row => {
     const profile = data.profiles.find(driver => driver.driverNumber === row.driverNumber);
     // Match the published name as well as the number before reusing season artwork.
     const known = profile?.name && season.drivers.find(driver =>
       driver.number === row.driverNumber && driver.name.toLowerCase() === profile.name?.toLowerCase());
     const colour = profile?.colour && /^[a-f\d]{6}$/i.test(profile.colour) ? `#${profile.colour}` : undefined;
-    const duration = Array.isArray(row.duration) ? row.duration.filter(value => value !== null).at(-1) : row.duration;
+    const segments = Array.isArray(row.duration)
+      ? row.duration.map(value => value === null ? null : resultTime(value)) : undefined;
+    const duration = Array.isArray(row.duration) ? null : row.duration;
+    const gap = typeof row.gap === "number" ? (row.position === 1 ? null : `+${row.gap.toFixed(3)}`) : row.gap;
     return {
       id: String(row.driverNumber), number: row.driverNumber,
       driver: known ? known.name : profile?.name ?? `Driver ${row.driverNumber}`,
       artwork: known ? driverNumberMedia(season.id, known.id, row.driverNumber, colour) : undefined,
       colour, team: profile?.team ?? null, position: row.position,
-      classification: row.position === null ? "–" : String(row.position),
+      classification: row.position === null || row.status === "Disqualified" || row.status === "Did not start" ? "–" : String(row.position),
       status: row.status, time: duration != null ? resultTime(duration) : null, points: null,
+      laps: row.laps, gap, segments, grid: data.grid.find(entry => entry.driverNumber === row.driverNumber)?.position,
     };
   }).sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity));
 }

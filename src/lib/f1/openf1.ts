@@ -49,6 +49,9 @@ function classification(row: Record<string, unknown>, path: string) {
   return {
     ...sessionDriver(row, path),
     position: nullable(row.position, `${path}.position`, integer),
+    laps: nullable(row.number_of_laps, `${path}.number_of_laps`, integer),
+    gap: Array.isArray(row.gap_to_leader) ? null : nullable(row.gap_to_leader, `${path}.gap_to_leader`, (value, field) =>
+      typeof value === "string" ? string(value, field) : number(value, field)),
     duration: Array.isArray(row.duration) ? list(row.duration, `${path}.duration`, duration) : duration(row.duration, `${path}.duration`),
     status: disqualified ? "Disqualified" : didNotStart ? "Did not start" : didNotFinish ? "Did not finish" : null,
   };
@@ -310,8 +313,15 @@ export function createOpenF1Client(options?: ClientOptions) {
     async getHistoricalClassification(sessionKey: number) {
       const session = await getHistoricalSession(sessionKey);
       const results = await readSessionData("session_result", classification, session);
-      const profiles = results.length ? await readSessionData("drivers", driverProfile, session).catch(() => []) : [];
-      return { results, profiles };
+      const [profiles, grid] = results.length ? await Promise.all([
+        readSessionData("drivers", driverProfile, session).catch(() => []),
+        session.name === "Race" || session.name === "Sprint"
+          ? readSessionData("starting_grid", (row, path) => ({
+            ...sessionDriver(row, path),
+            position: nullable(row.position, `${path}.position`, integer),
+          }), session).catch(() => []) : [],
+      ]) : [[], []];
+      return { results, profiles, grid };
     },
     getMeetingSchedules,
     getHistoricalSession,

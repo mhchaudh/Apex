@@ -111,6 +111,19 @@ function result(value: unknown, path: string, key: ReturnType<typeof raceKey>) {
   };
 }
 
+function qualifyingResult(value: unknown, path: string, key: ReturnType<typeof raceKey>) {
+  const row = record(value, path);
+  const segment = (name: string) => row[name] === "" ? null : nullable(row[name], `${path}.${name}`, string);
+  return {
+    ...key,
+    driver: driver(row.Driver, `${path}.Driver`),
+    constructor: nullable(row.Constructor, `${path}.Constructor`, constructor),
+    carNumber: integerString(row.number, `${path}.number`),
+    position: integerString(row.position, `${path}.position`),
+    segments: [segment("Q1"), segment("Q2"), segment("Q3")],
+  };
+}
+
 function standing(value: unknown, path: string, key: ReturnType<typeof raceKey>) {
   const row = record(value, path);
   return {
@@ -209,6 +222,8 @@ export function createJolpicaClient(options?: ClientOptions) {
       }
       return collect(seasonPath(season, `drivers/${driverId}/results`), "RaceTable", "Races", groupedRows("Results", result));
     },
+    getQualifyingResults: async (season: number, round: number) =>
+      collect(seasonPath(season, "qualifying", round), "RaceTable", "Races", groupedRows("QualifyingResults", qualifyingResult)),
     getSprintResults: async (season: number, round: number) =>
       collect(seasonPath(season, "sprint", round), "RaceTable", "Races", groupedRows("SprintResults", result)),
     getDriverStandings: async (season: number, round?: number) =>

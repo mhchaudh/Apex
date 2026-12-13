@@ -111,7 +111,50 @@ function Results({ rows, path, selectedSession, sessionOptions }: {
   selectedSession: string;
   sessionOptions: string[];
 }) {
-  const showPoints = rows.some(row => row.points !== null);
+  const raceSession = selectedSession === "race" || selectedSession === "sprint";
+  const sprintQualifying = selectedSession === "sprintQualifying" || selectedSession === "sprintShootout";
+  const qualifying = selectedSession === "qualifying" || sprintQualifying;
+  type Result = WeekendResults[number];
+  type Column = { label: string; value: (row: Result) => string | number | null | undefined };
+  const hasSegments = qualifying && rows.some(row => row.segments?.some(time => time !== null));
+  const timing: Column[] = hasSegments
+    ? [0, 1, 2].map(index => ({
+      label: `${sprintQualifying ? "SQ" : "Q"}${index + 1}`,
+      value: (row: Result) => row.segments?.[index],
+    }))
+    : [{
+      label: raceSession ? "Time / gap" : "Best lap",
+      value: row => raceSession
+        ? row.gap ?? row.time ?? (/^\+\d+ laps?$/i.test(row.status ?? "") ? row.status : null)
+        : row.time,
+    }];
+  if (!qualifying && !raceSession && rows.some(row => row.gap != null)) {
+    timing.push({ label: "Gap", value: row => row.gap });
+  }
+  const raceColumns: Column[] = raceSession ? [
+    {
+      label: "Fastest lap",
+      value: row => row.fastestLap?.timeText
+        ? `${row.fastestLap.timeText}${row.fastestLap.rank === 1 ? " ★" : ""}` : null,
+    },
+    { label: "Grid", value: row => row.grid && row.grid > 0 ? row.grid : null },
+    {
+      label: "Change",
+      value: row => {
+        if (row.grid == null || row.grid < 1 || row.position == null || row.position < 1 ||
+          !/^\d+$/.test(row.classification.trim())) return null;
+        const change = row.grid - row.position;
+        return change > 0 ? `+${change}` : String(change);
+      },
+    },
+    { label: "Pts", value: row => row.points },
+  ] : [];
+  const columns = [
+    ...timing,
+    { label: "Laps", value: (row: Result) => row.laps },
+    ...raceColumns,
+  ].filter(column => rows.some(row => column.value(row) != null));
+  const status = (row: Result) => row.status && !/^(finished|\+\d+ laps?)$/i.test(row.status) ? row.status : null;
 
   return (
     <section aria-labelledby="race-classification">
@@ -131,26 +174,48 @@ function Results({ rows, path, selectedSession, sessionOptions }: {
             <tr>
               <th scope="col" className="py-2 pr-3 font-medium">Pos.</th>
               <th scope="col" className="py-2 font-medium">Driver</th>
-              <th scope="col" className="hidden py-2 pl-3 font-medium sm:table-cell">Time / status</th>
-              {showPoints && <th scope="col" className="py-2 pl-3 text-right font-medium">Pts</th>}
+              {columns.map(column => (
+                <th key={column.label} scope="col" className="hidden py-2 pl-3 text-right font-medium lg:table-cell">{column.label}</th>
+              ))}
             </tr>
           </thead>
           <tbody className="divide-y">
             {rows.map(row => (
               <tr key={`${row.id}-${row.position}`}>
-                <td className="py-3 pr-3 font-mono text-primary">{row.classification}</td>
+                <td className="py-3 pr-3 align-top font-mono text-primary">{row.classification}</td>
                 <th scope="row" className="py-3 font-semibold">
                   <div className="flex items-center gap-2">
                     <DriverNumber number={row.number} artwork={row.artwork} colour={row.colour} />
-                    <div>
+                    <div className="min-w-0">
                       {row.driver}
-                      {row.team && <div className="text-xs font-normal text-muted-foreground">{row.team}</div>}
-                      <div className="text-xs font-normal text-muted-foreground sm:hidden">{row.time ?? row.status}</div>
+                      {row.team && (
+                        <div className="flex items-center gap-1.5 text-xs font-normal text-muted-foreground">
+                          {row.colour && <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: row.colour }} />}
+                          {row.team}
+                        </div>
+                      )}
+                      {status(row) && <div className="text-xs font-normal text-muted-foreground">{status(row)}</div>}
                     </div>
                   </div>
+                  {columns.length > 0 && (
+                    <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-normal lg:hidden">
+                      {columns.map(column => {
+                        const value = column.value(row);
+                        return value == null ? null : (
+                          <div key={column.label} className="flex items-baseline gap-1">
+                            <dt className="text-muted-foreground">{column.label}</dt>
+                            <dd className="font-mono">{value}</dd>
+                          </div>
+                        );
+                      })}
+                    </dl>
+                  )}
                 </th>
-                <td className="hidden py-3 pl-3 text-xs text-muted-foreground sm:table-cell">{row.time ?? row.status}</td>
-                {showPoints && <td className="py-3 pl-3 text-right font-mono">{row.points ?? "–"}</td>}
+                {columns.map(column => (
+                  <td key={column.label} className="hidden py-3 pl-3 text-right font-mono text-xs whitespace-nowrap lg:table-cell">
+                    {column.value(row) ?? "–"}
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>
