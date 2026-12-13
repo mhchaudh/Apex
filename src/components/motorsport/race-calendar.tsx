@@ -1,49 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
 import { ArrowRight } from "lucide-react";
-import type { Race } from "@/data/seasons";
+import { isSprintWeekend, RaceCountry, statuses } from "./race-meta";
 import { useSeason } from "@/components/preview/season-provider";
 import { CircuitTrace } from "./race-card";
-import { SessionCountdown, sessionNames } from "./session-countdown";
+import { SessionCountdown } from "./session-countdown";
 import { EmptyState } from "@/components/ui/empty-state";
-
-const statuses = {
-  upcoming: "Upcoming", "in-progress": "Weekend underway", completed: "Completed",
-  "results-unavailable": "Results unavailable", cancelled: "Cancelled",
-};
-const codes: Record<string, string> = {
-  Australia: "AU", China: "CN", Japan: "JP", Bahrain: "BH", "Saudi Arabia": "SA", USA: "US",
-  "United States": "US", Canada: "CA", Monaco: "MC", Spain: "ES", Austria: "AT", UK: "GB",
-  "United Kingdom": "GB", Belgium: "BE", Hungary: "HU", Netherlands: "NL", Italy: "IT",
-  Azerbaijan: "AZ", Singapore: "SG", Mexico: "MX", Brazil: "BR", Qatar: "QA",
-  UAE: "AE", "United Arab Emirates": "AE", Malaysia: "MY", Portugal: "PT", Turkey: "TR", Türkiye: "TR",
-};
-const subscribe = () => () => {};
-const localZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
-
-function RaceCountry({ race }: { race: Race }) {
-  const country = race.country;
-  const code = country && Object.hasOwn(codes, country) ? codes[country] : null;
-  const flag = code && String.fromCodePoint(...Array.from(code, letter => letter.charCodeAt(0) + 127397));
-  return country && <span>{flag && <span aria-hidden="true" className="mr-1.5">{flag}</span>}{country}</span>;
-}
-
-function isSprintWeekend(race: Race) {
-  return race.sessions?.some(session => session.kind === "sprint" && !session.cancelled);
-}
-
-function RaceMeta({ race }: { race: Race }) {
-  return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-      {race.round !== null && <span className="font-mono">Round {race.round}</span>}
-      <RaceCountry race={race} />
-      <span>{race.days} {race.month}</span>
-      {isSprintWeekend(race) && <span className="font-semibold text-primary">Sprint weekend</span>}
-    </div>
-  );
-}
 
 export function RaceCalendar() {
   const { season, evaluatedAt } = useSeason();
@@ -92,53 +55,5 @@ export function RaceCalendar() {
         );
       })}
     </ol>
-  );
-}
-
-export function WeekendOverview({ seasonId, raceId }: { seasonId: string; raceId: string }) {
-  const { seasons, selectSeason, evaluatedAt } = useSeason();
-  const zone = useSyncExternalStore(subscribe, localZone, () => "UTC");
-  const race = seasons.find(season => season.id === seasonId)?.races.find(race => race.id === raceId);
-  const format = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short",
-    hour: "2-digit", minute: "2-digit", timeZoneName: "short", timeZone: zone });
-  const schedule = race?.sessions?.filter(session => session.kind !== "weekend").toSorted((a, b) =>
-    (a.startsAt ?? a.date ?? "9999").localeCompare(b.startsAt ?? b.date ?? "9999"));
-  return (
-    <div className="space-y-6">
-      <Link href={race ? `/calendar#race-${race.id}` : "/calendar"} onClick={() => race && selectSeason(seasonId)}
-        className="inline-flex min-h-9 items-center text-sm text-primary hover:underline">Back to calendar</Link>
-      {!race ? <EmptyState title="Race weekend unavailable" description="This weekend is outside the available calendar or has been removed." /> : (
-        <div className="grid items-start gap-6 lg:grid-cols-[1fr_1.2fr]">
-          <header className="rounded-xl border bg-card p-5 sm:p-7">
-            <p className="text-sm text-primary">{statuses[race.status]}</p>
-            <h1 className="my-3 text-3xl font-bold tracking-tight">{race.name}</h1>
-            <RaceMeta race={race} />
-            {race.circuit && <p className="mt-3 text-sm text-muted-foreground">{race.circuit}</p>}
-            <CircuitTrace race={race} className="mx-auto mt-5 h-32 w-full max-w-56 text-primary" />
-          </header>
-          <section aria-labelledby="weekend-sessions" className="space-y-4 rounded-xl border bg-card p-5 sm:p-7">
-            <h2 id="weekend-sessions" className="text-xl font-bold">Session schedule</h2>
-            {race.status === "cancelled" ? <p className="text-muted-foreground">This weekend was cancelled.</p> : (
-              <>
-                {schedule?.length ? (
-                  <ul className="divide-y border-y">
-                    {schedule.map(session => (
-                      <li key={session.kind} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-3 text-sm">
-                        <span className="font-semibold">{sessionNames[session.kind] ?? session.kind}</span>
-                        {session.cancelled ? <span className="text-muted-foreground">Cancelled</span> : session.startsAt ? <time dateTime={session.startsAt} className="text-muted-foreground">
-                          {format.format(new Date(session.startsAt))}
-                        </time> : <span className="text-muted-foreground">{session.date ? `${session.date} · ` : ""}Time unconfirmed</span>}
-                      </li>
-                    ))}
-                  </ul>
-                ) : <p className="text-muted-foreground">Session times have yet to be published.</p>}
-                {(race.status === "upcoming" || race.status === "in-progress") &&
-                  <SessionCountdown races={[race]} initialNow={evaluatedAt} />}
-              </>
-            )}
-          </section>
-        </div>
-      )}
-    </div>
   );
 }

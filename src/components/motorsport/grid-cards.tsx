@@ -1,10 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import Image from "next/image";
 import type { Driver, Team } from "@/data/seasons";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
+import { DriverNumber } from "./driver-number";
 import { TeamEmblem } from "./team-artwork";
 
 type DriverCardProps = {
@@ -13,29 +12,6 @@ type DriverCardProps = {
   className?: string;
   showTeam?: boolean;
 };
-
-function DriverNumber({ driver }: { driver: Driver }) {
-  const [failedSrc, setFailedSrc] = useState<string>();
-  if (driver.number === null) return null;
-  const src = driver.numberArtwork;
-
-  return (
-    <span
-      role="img"
-      aria-label={`Car number ${driver.number}`}
-      className="relative inline-grid h-5 w-7 shrink-0 place-items-center"
-      style={{ color: driver.team?.color }}
-    >
-      {src && failedSrc !== src ? (
-        <Image src={src} alt="" fill unoptimized onError={() => setFailedSrc(src)} className="object-contain" />
-      ) : (
-        <span aria-hidden="true" className="font-display text-xl leading-none font-bold italic tabular-nums">
-          {driver.number}
-        </span>
-      )}
-    </span>
-  );
-}
 
 function Points({ value }: { value: number }) {
   return (
@@ -57,7 +33,7 @@ export function DriverCard({ driver, rank, className, showTeam = true }: DriverC
       <div className="min-w-0 flex-1">
         <h3 className="flex min-w-0 items-center gap-2 text-sm font-semibold">
           <span className="min-w-0">{driver.name}</span>
-          <DriverNumber driver={driver} />
+          <DriverNumber number={driver.number} artwork={driver.numberArtwork} colour={driver.team?.color} />
         </h3>
         {showTeam && driver.team && (
           <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">

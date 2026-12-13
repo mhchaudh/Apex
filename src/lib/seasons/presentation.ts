@@ -1,6 +1,7 @@
-import { circuitMedia, driverNumberMedia, teamMedia } from "../../data/motorsport-media.ts";
+import { circuitMedia, resolveCircuitId, driverNumberMedia, teamMedia } from "../../data/motorsport-media.ts";
 import type { Driver, Race, SeasonView, Team } from "../../data/seasons.ts";
 import type { ConstructorStanding, DriverStanding, RaceResult } from "../f1/jolpica.ts";
+import { circuitLengthKm } from "../../data/circuit-lengths.ts";
 import type { resolveCalendar } from "./resolve.ts";
 
 const dateLabel = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", timeZone: "UTC" });
@@ -21,6 +22,7 @@ export function presentCalendar(
     id: race.round === null ? `meeting-${race.meetingKey}` : `${race.season}-${race.round}`,
     name: race.name,
     circuit: race.circuit.name,
+    circuitLengthKm: circuitLengthKm(resolveCircuitId(race.circuit.circuitId, race.circuitKey), race.season),
     location: [race.circuit.locality, race.circuit.country].filter(Boolean).join(", "),
     round: race.round,
     country: race.circuit.country,

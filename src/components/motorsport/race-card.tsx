@@ -51,7 +51,7 @@ export function RaceCard({
   );
 }
 
-export function FeaturedRace({ race }: { race: Race }) {
+export function FeaturedRace({ race, seasonId }: { race: Race; seasonId: string }) {
   const [failedCover, setFailedCover] = useState<string>();
   const cover = race.coverArtwork;
   return (
@@ -98,10 +98,11 @@ export function FeaturedRace({ race }: { race: Race }) {
         <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-white/20 pt-4">
           <p className="font-mono text-sm font-medium sm:text-base">{race.days} {race.month}</p>
           <Link
-            href={`/calendar#race-${race.id}`}
+            href={`/calendar/${seasonId}/${race.id}`}
+            prefetch={false}
             className="inline-flex min-h-10 items-center gap-2 rounded-md bg-[#ff674e] px-3.5 text-sm font-bold text-[#1a100e] transition-colors hover:bg-[#ff8a76] focus-visible:outline-white"
           >
-            Race schedule <ArrowRight aria-hidden="true" className="size-4" />
+            Race weekend <ArrowRight aria-hidden="true" className="size-4" />
           </Link>
         </div>
       </div>

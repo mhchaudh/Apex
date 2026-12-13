@@ -53,9 +53,13 @@ function venuePhoto(id: string) {
   return header ? `${cdn}/c_lfill,w_1400/q_auto/v1740000001/content/dam/fom-website/2018-redesign-assets/Racehub%20header%20images%2016x9/${encodeURIComponent(header)}.webp` : undefined;
 }
 
+export function resolveCircuitId(circuitId: string, circuitKey?: number | null) {
+  return supportedCircuits.has(circuitId) ? circuitId
+    : (circuitKey != null ? circuitIdsByOpenF1Key[circuitKey] : undefined) ?? circuitAliases[circuitId];
+}
+
 export function circuitMedia(circuitId: string, circuitKey?: number | null) {
-  const id = supportedCircuits.has(circuitId) ? circuitId
-    : circuitKey != null ? circuitIdsByOpenF1Key[circuitKey] : circuitAliases[circuitId];
+  const id = resolveCircuitId(circuitId, circuitKey);
   return id ? {
     traceArtwork: `/images/circuits/f1/${id}.svg`,
     coverArtwork: venuePhoto(id),

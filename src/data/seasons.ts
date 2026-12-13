@@ -4,6 +4,7 @@ export type Race = {
   id: string;
   name: string;
   circuit: string;
+  circuitLengthKm?: number;
   location: string;
   country?: string | null;
   meetingKey?: number;

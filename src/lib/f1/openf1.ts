@@ -41,6 +41,34 @@ function sessionDriver(row: Record<string, unknown>, path: string) {
   };
 }
 
+function classification(row: Record<string, unknown>, path: string) {
+  const duration = (value: unknown, field: string) => nullable(value, field, number);
+  const disqualified = nullable(row.dsq, `${path}.dsq`, boolean);
+  const didNotStart = nullable(row.dns, `${path}.dns`, boolean);
+  const didNotFinish = nullable(row.dnf, `${path}.dnf`, boolean);
+  return {
+    ...sessionDriver(row, path),
+    position: nullable(row.position, `${path}.position`, integer),
+    duration: Array.isArray(row.duration) ? list(row.duration, `${path}.duration`, duration) : duration(row.duration, `${path}.duration`),
+    status: disqualified ? "Disqualified" : didNotStart ? "Did not start" : didNotFinish ? "Did not finish" : null,
+  };
+}
+
+function driverProfile(row: Record<string, unknown>, path: string) {
+  return {
+    ...sessionDriver(row, path),
+    name: nullable(row.full_name, `${path}.full_name`, string),
+    team: nullable(row.team_name, `${path}.team_name`, string),
+    colour: nullable(row.team_colour, `${path}.team_colour`, string),
+  };
+}
+
+export const openF1SessionKinds: Readonly<Record<string, string>> = {
+  "Practice 1": "practice1", "Practice 2": "practice2", "Practice 3": "practice3",
+  Qualifying: "qualifying", Race: "race", Sprint: "sprint",
+  "Sprint Qualifying": "sprintQualifying", "Sprint Shootout": "sprintShootout",
+};
+
 function lap(row: Record<string, unknown>, path: string) {
   return {
     ...sessionDriver(row, path),
@@ -186,14 +214,15 @@ export function createOpenF1Client(options?: ClientOptions) {
     }));
   }
 
-  async function getSessions(season: number): Promise<HistoricalSession[]> {
+  async function getSessions(season: number, meetingKey?: number): Promise<HistoricalSession[]> {
     if (!Number.isSafeInteger(season) || season < 2023 || season > 9999) {
       throw new F1ProviderError(source, "sessions", "invalid-input", "Provide a season year from 2023 onward");
     }
     const cutoff = historicalCutoff();
     const url = new URL(`sessions?year=${season}&date_end<=${encodeURIComponent(cutoff)}`, base);
+    if (meetingKey !== undefined) url.searchParams.set("meeting_key", String(meetingKey));
     return get(url, data => list(data, "sessions", session).filter(
-      row => row.season === season && isHistorical(row, cutoff),
+      row => row.season === season && (meetingKey === undefined || row.meetingKey === meetingKey) && isHistorical(row, cutoff),
     ));
   }
 
@@ -278,6 +307,12 @@ export function createOpenF1Client(options?: ClientOptions) {
   return {
     getSessions,
     getPublishedSessions,
+    async getHistoricalClassification(sessionKey: number) {
+      const session = await getHistoricalSession(sessionKey);
+      const results = await readSessionData("session_result", classification, session);
+      const profiles = results.length ? await readSessionData("drivers", driverProfile, session).catch(() => []) : [];
+      return { results, profiles };
+    },
     getMeetingSchedules,
     getHistoricalSession,
     getHistoricalSessionData,

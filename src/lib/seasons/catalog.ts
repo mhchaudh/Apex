@@ -1,8 +1,10 @@
 import "server-only";
 
+import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import type { SeasonCatalog, SeasonView } from "../../data/seasons.ts";
 import { jolpica, openF1 } from "../f1/index.ts";
+import { openF1SessionKinds } from "../f1/openf1.ts";
 import { addChampionship, presentCalendar } from "./presentation.ts";
 import { enrichHomepage } from "./homepage-data.ts";
 import { resolveSeasons } from "./resolve.ts";
@@ -15,9 +17,9 @@ const getWinners = unstable_cache(jolpica.getRaceWinners, ["season-winners-v1"],
 const getDrivers = unstable_cache(jolpica.getDriverStandings, ["season-driver-standings-v1"], cacheOptions);
 const getConstructors = unstable_cache(jolpica.getConstructorStandings, ["season-constructor-standings-v1"], cacheOptions);
 const getDriverResults = unstable_cache(jolpica.getDriverRaceResults, ["season-driver-classifications-v1"], cacheOptions);
-const getRoundResults = unstable_cache(jolpica.getRaceResults, ["season-round-classifications-v1"], cacheOptions);
+export const getRoundResults = unstable_cache(jolpica.getRaceResults, ["season-round-classifications-v1"], cacheOptions);
 
-export async function loadSeasonCatalog(now = new Date()): Promise<SeasonCatalog | null> {
+export const loadSeasonCatalog = cache(async (now = new Date()): Promise<SeasonCatalog | null> => {
   const year = now.getUTCFullYear();
   const today = now.toISOString().slice(0, 10);
   // January may still display the two previous championships, even if this year's calendar is unpublished.
@@ -70,11 +72,6 @@ export async function loadSeasonCatalog(now = new Date()): Promise<SeasonCatalog
   const seasons: SeasonView[] = [primary];
   if (previous) seasons.push(previous);
   if (selection.upcoming) seasons.push(presentCalendar(selection.upcoming, "upcoming"));
-  const sessionKinds: Record<string, string> = {
-    "Practice 1": "practice1", "Practice 2": "practice2", "Practice 3": "practice3",
-    Qualifying: "qualifying", Race: "race", Sprint: "sprint",
-    "Sprint Qualifying": "sprintQualifying", "Sprint Shootout": "sprintShootout",
-  };
   const enriched = await Promise.all(seasons.map(async view => {
     if (!view.races.some(race => race.meetingKey && race.status !== "cancelled" &&
       !race.sessions?.some(session => session.kind !== "weekend" && session.startsAt))) return view;
@@ -82,8 +79,8 @@ export async function loadSeasonCatalog(now = new Date()): Promise<SeasonCatalog
     return { ...view, races: view.races.map(race => {
       const schedule = new Map(race.sessions?.map(row => [row.kind, row]));
       for (const row of published) {
-        if (row.meetingKey !== race.meetingKey || !Object.hasOwn(sessionKinds, row.name)) continue;
-        const kind = sessionKinds[row.name];
+        if (row.meetingKey !== race.meetingKey || !Object.hasOwn(openF1SessionKinds, row.name)) continue;
+        const kind = openF1SessionKinds[row.name];
         if (row.cancelled) schedule.set(kind, { kind, startsAt: null, cancelled: true });
         else if (!schedule.get(kind)?.startsAt) schedule.set(kind, { kind, startsAt: row.startsAt, date: row.startsAt?.slice(0, 10) });
       }
@@ -91,4 +88,4 @@ export async function loadSeasonCatalog(now = new Date()): Promise<SeasonCatalog
     }) };
   }));
   return { primaryId: primary.id, seasons: await enrichHomepage(enriched), refreshAt: selection.refreshAt, evaluatedAt: now.valueOf() };
-}
+});

@@ -81,7 +81,7 @@ export function HomeOverview() {
   return (
     <div className="space-y-8">
       <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        {feature ? <FeaturedRace race={feature} /> : (
+        {feature ? <FeaturedRace race={feature} seasonId={season.id} /> : (
           <EmptyState title="Race feature unavailable" description="Check the calendar for published rounds." />
         )}
         <aside className="space-y-5" aria-label="Race weekend summary">
