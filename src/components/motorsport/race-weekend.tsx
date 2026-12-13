@@ -6,6 +6,8 @@ import { ArrowLeft } from "lucide-react";
 import { useSeason } from "@/components/preview/season-provider";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { RaceStrategyData } from "@/lib/strategy/stints";
+import type { RaceTimelineEvent } from "@/lib/timeline/race-events";
+import { RaceTimeline } from "./race-timeline";
 import { RaceStrategy } from "./race-strategy";
 import { constructorProfileHref, type PodiumPlace, type Race } from "@/data/seasons";
 import type { WeekendResults, WeekendWeather } from "@/lib/seasons/weekend-data";
@@ -232,7 +234,7 @@ function Results({ rows, path, selectedSession, sessionOptions, teamHref }: {
   );
 }
 
-export function RaceWeekend({ seasonId, race, section, places, results, weather, selectedSession, sessionOptions, strategy }: {
+export function RaceWeekend({ seasonId, race, section, places, results, weather, selectedSession, sessionOptions, strategy, timeline }: {
   seasonId: string;
   race: Race | undefined;
   section: string;
@@ -242,6 +244,7 @@ export function RaceWeekend({ seasonId, race, section, places, results, weather,
   results: WeekendResults;
   weather: WeekendWeather;
   strategy: RaceStrategyData | null;
+  timeline: RaceTimelineEvent[];
 }) {
   const { selectSeason } = useSeason();
   const path = race ? `/calendar/${seasonId}/${race.id}` : "/calendar";
@@ -300,7 +303,10 @@ export function RaceWeekend({ seasonId, race, section, places, results, weather,
               ? "OpenF1 stint data is unavailable for this race."
               : "Tyre strategy appears after a Grand Prix is complete."} />
           ))}
-          {section === "timeline" && <EmptyState title="Race timeline unavailable" description="Race control events will appear here once the timeline is available." />}
+          {section === "timeline" && (timeline.length ? <RaceTimeline key={race.id} events={timeline} /> : (
+            <EmptyState title="Race timeline unavailable" description={race.status === "completed"
+              ? "Historical events are unavailable for this race." : "The timeline appears after a Grand Prix is complete."} />
+          ))}
         </>
       )}
     </div>

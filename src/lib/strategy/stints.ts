@@ -17,7 +17,7 @@ export type StintSample = {
   tyreAgeAtStartLaps: number | null;
 };
 
-type LapSample = {
+export type LapSample = {
   driverNumber: number;
   lapNumber: number;
   startsAt: string | null;
@@ -25,7 +25,7 @@ type LapSample = {
   pitOutLap: boolean | null;
 };
 
-type PitSample = {
+export type PitSample = {
   driverNumber: number;
   lapNumber: number;
   timestamp: string;
@@ -65,7 +65,10 @@ export type PitStop = {
   before: PaceSample;
   after: PaceSample;
 };
-type ControlSample = { timestamp: string; message: string; flag: string | null; scope: string | null; sector: number | null };
+export type ControlSample = {
+  timestamp: string; message: string; flag: string | null; scope: string | null; sector: number | null;
+  driverNumber?: number | null; lapNumber?: number | null;
+};
 
 export type StrategySamples = {
   stints: StintSample[];

@@ -41,6 +41,14 @@ function sessionDriver(row: Record<string, unknown>, path: string) {
   };
 }
 
+function racePosition(row: Record<string, unknown>, path: string) {
+  return {
+    ...sessionDriver(row, path),
+    timestamp: timestamp(row.date, `${path}.date`),
+    position: integer(row.position, `${path}.position`),
+  };
+}
+
 function classification(row: Record<string, unknown>, path: string) {
   const duration = (value: unknown, field: string) => nullable(value, field, number);
   const disqualified = nullable(row.dsq, `${path}.dsq`, boolean);
@@ -262,10 +270,12 @@ export function createOpenF1Client(options?: ClientOptions) {
   function readSessionData<T extends SessionRow>(
     endpoint: string, parse: SessionParser<T>, session: HistoricalSession, driverNumber?: number,
     window?: { from: string; to: string },
+    position?: number,
   ) {
     const { sessionKey } = session;
     const url = new URL(`${endpoint}?session_key=${sessionKey}`, base);
     if (driverNumber !== undefined) url.searchParams.set("driver_number", String(driverNumber));
+    if (position !== undefined) url.searchParams.set("position", String(position));
     if (window) {
       // OpenF1 uses operators between the field and value, rather than an encoded query key.
       url.search += `&date>=${encodeURIComponent(window.from)}&date<${encodeURIComponent(window.to)}`;
@@ -334,12 +344,17 @@ export function createOpenF1Client(options?: ClientOptions) {
         readSessionData("stints", stint, session).catch(() => null),
         readSessionData("pit", pitStop, session).catch(() => null),
       ]);
-      if (!stints?.length && !pits?.length) return { session, stints, laps: null, pits, messages: null };
       const [laps, messages] = await Promise.all([
         readSessionData("laps", lap, session).catch(() => null),
         readSessionData("race_control", raceControl, session).catch(() => null),
       ]);
       return { session, stints, laps, pits, messages };
+    },
+    async getHistoricalRaceLeaders(sessionKey: number) {
+      const session = await getHistoricalSession(sessionKey);
+      if (session.name !== "Race") throw new F1ProviderError(source, "position", "invalid-input", "Expected a Grand Prix race session");
+      const rows = await readSessionData("position", racePosition, session, undefined, undefined, 1);
+      return rows.filter(row => row.position === 1);
     },
     getHistoricalSessionData,
     getLaps: (sessionKey: number, driverNumber?: number) => getSessionData("laps", lap, sessionKey, driverNumber),

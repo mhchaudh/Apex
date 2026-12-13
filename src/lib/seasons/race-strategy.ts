@@ -36,20 +36,21 @@ const historicalPitStops = unstable_cache(openF1.getPitStops,
   ["strategy-openf1-pits-v1"], { tags: [f1DataTag], revalidate: 900 });
 
 const historicalStrategy = unstable_cache(openF1.getHistoricalRaceStrategy,
-  ["strategy-openf1-v2"], { tags: [f1DataTag], revalidate: 300 });
+  ["strategy-openf1-v3"], { tags: [f1DataTag], revalidate: 300 });
 
-export async function loadRaceStrategy(season: SeasonView, race: Race) {
+export async function loadHistoricalRaceObservations(season: SeasonView, race: Race, requireRaceControl = false) {
   if (season.source !== "f1" || race.status !== "completed") return null;
   const year = Number(season.id);
   const imported = process.env.DATABASE_URL && race.round !== null
     ? await importedStrategy(year, race.round).catch(() => null) : null;
   const complete = imported?.complete === true && imported.stints.length > 0 && imported.laps.length > 0;
+  const fetchHistorical = !complete || (requireRaceControl && !imported.messages.length);
   let key = imported?.key;
-  if (!complete && !key && race.meetingKey) {
+  if (!key && race.meetingKey) {
     const historical = await loadMeetingSessions(year, race.meetingKey).catch(() => []);
     key = historical.find(session => session.name === "Race")?.sessionKey;
   }
-  const live = !complete && key ? await historicalStrategy(key).catch(() => null) : null;
+  const live = fetchHistorical && key ? await historicalStrategy(key).catch(() => null) : null;
   const published = live?.session.season === year && (!race.meetingKey || live.session.meetingKey === race.meetingKey) ? live : null;
   const stints = published?.stints?.length ? published.stints : imported?.stints ?? [];
   const recordedPits = imported?.pits.length || complete ? imported.pits : null;
@@ -71,20 +72,28 @@ export async function loadRaceStrategy(season: SeasonView, race: Race) {
     });
   }
   const pits = recordedPits || pitRows ? Array.from(merged.values()) : null;
-  if (!stints.length && !pits?.length) return null;
+  const messages = published?.messages?.length ? published.messages : imported?.messages ?? null;
+  const raceLaps = published?.laps?.length ? published.laps : imported?.laps ?? null;
+  if (!stints.length && !pits?.length && !messages?.length && !(requireRaceControl && key)) return null;
 
   const classification = await resultsForSession(season, race, "race").catch(() => []);
   const classified = new Set(classification.map(row => row.number));
   const roster = key && [...stints, ...(pits ?? [])].some(row => !classified.has(row.driverNumber))
     ? await historicalDrivers(key).catch(() => []) : [];
-  return buildRaceStrategy({
-    stints,
-    laps: published?.laps?.length ? published.laps : imported?.laps ?? null,
-    pits,
-    messages: published?.messages?.length ? published.messages : complete ? imported.messages : null,
-  }, [
-    ...classification,
-    ...roster.flatMap(row => row.name && !classified.has(row.driverNumber)
-      ? [{ number: row.driverNumber, driver: row.name, team: row.team }] : []),
-  ]);
+  return {
+    sessionKey: key,
+    samples: { stints, laps: raceLaps, pits, messages },
+    classification,
+    drivers: [
+      ...classification,
+      ...roster.flatMap(row => row.name && !classified.has(row.driverNumber)
+        ? [{ number: row.driverNumber, driver: row.name, team: row.team }] : []),
+    ],
+  };
+}
+
+export async function loadRaceStrategy(season: SeasonView, race: Race) {
+  const raceData = await loadHistoricalRaceObservations(season, race);
+  return raceData && (raceData.samples.stints.length || raceData.samples.pits?.length)
+    ? buildRaceStrategy(raceData.samples, raceData.drivers) : null;
 }
