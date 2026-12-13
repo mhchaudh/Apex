@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { DriverProfileBack, DriverPortrait } from "@/components/motorsport/driver-profile-media";
+import { SeasonProfileBack, ProfilePortrait } from "@/components/motorsport/driver-profile-media";
 import { DriverNumber } from "@/components/motorsport/driver-number";
+import { RaceFinish } from "@/components/motorsport/race-finish";
+import { constructorProfileHref } from "@/data/seasons";
 import { TeamEmblem } from "@/components/motorsport/team-artwork";
 import { EmptyState } from "@/components/ui/empty-state";
 import { previewSeasons } from "@/data/preview-seasons";
@@ -9,23 +11,6 @@ import { loadSeasonCatalog } from "@/lib/seasons/catalog";
 import { completedRounds } from "@/data/standings";
 import { loadChampionship } from "@/lib/seasons/championship";
 import { loadDriverProfile } from "@/lib/seasons/driver-profile";
-
-const finishLabels: Readonly<Record<string, { label: string; description: string }>> = {
-  R: { label: "DNF", description: "Did not finish" },
-  W: { label: "WD", description: "Withdrawn" },
-  D: { label: "DSQ", description: "Disqualified" },
-  E: { label: "EX", description: "Excluded" },
-  F: { label: "DNQ", description: "Did not qualify" },
-  N: { label: "NC", description: "Not classified" },
-  DNS: { label: "DNS", description: "Did not start" },
-};
-
-function RaceFinish({ classification, status }: { classification: string; status: string | null }) {
-  if (/^[0-9]+$/.test(classification)) return `P${classification}`;
-  const code = /^(?:did not start|dns)$/i.test(status?.trim() ?? "") ? "DNS" : classification;
-  const finish = Object.hasOwn(finishLabels, code) ? finishLabels[code] : undefined;
-  return finish ? <abbr title={finish.description} className="no-underline">{finish.label}</abbr> : classification || "–";
-}
 
 export default async function DriverProfilePage({ params, searchParams }: {
   params: Promise<{ seasonId: string; driverId: string }>;
@@ -50,6 +35,7 @@ export default async function DriverProfilePage({ params, searchParams }: {
     } : { href: "/grid", label: "Back to grid" };
 
   const profile = await loadDriverProfile(season, driver);
+  const teamHref = (id: string) => `${constructorProfileHref(seasonId, id)}?from=driver&driver=${encodeURIComponent(driverId)}`;
   const stats = [
     { label: "Championship", value: profile.position ? `P${profile.position}` : null },
     { label: "Points", value: profile.points },
@@ -60,7 +46,7 @@ export default async function DriverProfilePage({ params, searchParams }: {
 
   return (
     <div className="space-y-6 sm:space-y-8">
-      <DriverProfileBack season={seasonId} {...back} />
+      <SeasonProfileBack season={seasonId} {...back} />
       <div>
         <header className="flex min-w-0 items-center justify-between gap-3 border-b pb-4">
           <div className="min-w-0">
@@ -70,10 +56,14 @@ export default async function DriverProfilePage({ params, searchParams }: {
             <h1 className="mt-1 font-display text-[clamp(2.25rem,8vw,4.5rem)] leading-none font-bold">{profile.name}</h1>
             <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
               <DriverNumber number={profile.number} artwork={profile.artwork} colour={profile.team?.color} />
-              {profile.team && <><TeamEmblem team={profile.team} className="size-5" />{profile.team.name}</>}
+              {profile.team && (
+                <Link href={teamHref(profile.team.id)} prefetch={false} className="inline-flex items-center gap-2 hover:text-primary hover:underline">
+                  <TeamEmblem team={profile.team} className="size-5" />{profile.team.name}
+                </Link>
+              )}
             </div>
           </div>
-          {profile.portraits.length > 0 && <DriverPortrait sources={profile.portraits} name={profile.name} />}
+          {profile.portraits.length > 0 && <ProfilePortrait sources={profile.portraits} name={profile.name} />}
         </header>
         <dl className="flex flex-wrap gap-x-6 gap-y-4 border-b py-4 sm:gap-x-10">
           {stats.map(stat => (
@@ -124,8 +114,12 @@ export default async function DriverProfilePage({ params, searchParams }: {
                       {result.race.name}
                     </Link>
                     <div className="mt-0.5 text-xs font-normal text-muted-foreground">
-                      {[result.teamName, result.status && !/^(finished|\+\d+ laps?)$/i.test(result.status) ? result.status : null]
-                        .filter(Boolean).join(" · ")}
+                      {result.constructorId && result.teamName ? (
+                        <Link href={teamHref(result.constructorId)} prefetch={false} className="hover:text-primary hover:underline">{result.teamName}</Link>
+                      ) : result.teamName}
+                      {result.status && !/^(finished|\+\d+ laps?)$/i.test(result.status) && (
+                        <>{result.teamName && " · "}{result.status}</>
+                      )}
                     </div>
                   </th>
                   <td className="hidden py-3 pl-3 text-right font-mono sm:table-cell">{result.grid || "–"}</td>

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { useSeason } from "@/components/preview/season-provider";
 
-export function DriverPortrait({ sources, name }: { sources: string[]; name: string }) {
+export function ProfilePortrait({ sources, name }: { sources: string[]; name: string }) {
   const [failed, setFailed] = useState<string[]>([]);
   const src = sources.find(source => !failed.includes(source));
   if (!src) return null;
@@ -23,7 +23,7 @@ export function DriverPortrait({ sources, name }: { sources: string[]; name: str
   );
 }
 
-export function DriverProfileBack({ season, href, label }: { season: string; href: string; label: string }) {
+export function SeasonProfileBack({ season, href, label }: { season: string; href: string; label: string }) {
   const { selectSeason } = useSeason();
   return (
     <Link href={href} onClick={() => selectSeason(season)}

@@ -12,6 +12,7 @@ type DriverCardProps = {
   rank?: number | null;
   className?: string;
   showTeam?: boolean;
+  teamHref?: string;
   href?: string;
 };
 
@@ -23,7 +24,7 @@ function Points({ value }: { value: number }) {
   );
 }
 
-export function DriverCard({ driver, rank, className, showTeam = true, href }: DriverCardProps) {
+export function DriverCard({ driver, rank, className, showTeam = true, href, teamHref }: DriverCardProps) {
   return (
     <Card className={cn("flex min-h-14 items-center gap-3 px-4 py-2.5 sm:gap-4", className)}>
       {rank != null && (
@@ -42,7 +43,7 @@ export function DriverCard({ driver, rank, className, showTeam = true, href }: D
         {showTeam && driver.team && (
           <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
             <TeamEmblem team={driver.team} className="size-4" />
-            {driver.team.name}
+            {teamHref ? <Link href={teamHref} prefetch={false} className="hover:text-primary hover:underline">{driver.team.name}</Link> : driver.team.name}
           </p>
         )}
       </div>
@@ -58,15 +59,16 @@ type TeamCardProps = {
   points?: number;
   className?: string;
   heading?: "h2" | "h3";
+  href?: string;
 };
 
-export function TeamCard({ team, detail, points, className, heading: Heading = "h3" }: TeamCardProps) {
+export function TeamCard({ team, detail, points, className, heading: Heading = "h3", href }: TeamCardProps) {
   return (
     <Card className={cn("flex min-h-14 items-center gap-3 px-4 py-2.5", className)}>
       <TeamEmblem team={team} />
       <div className="min-w-0 flex-1">
         <Heading className={Heading === "h2" ? "text-xl font-bold tracking-tight" : "text-sm font-semibold"}>
-          {team.name}
+          {href ? <Link href={href} prefetch={false} className="hover:text-primary hover:underline">{team.name}</Link> : team.name}
         </Heading>
         <p className="mt-0.5 text-xs text-muted-foreground">{detail}</p>
       </div>

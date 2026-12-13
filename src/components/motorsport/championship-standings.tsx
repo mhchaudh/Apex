@@ -2,10 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { useSeason } from "@/components/preview/season-provider";
 import { EmptyState } from "@/components/ui/empty-state";
-import { driverProfileHref } from "@/data/seasons";
+import { constructorProfileHref, driverProfileHref } from "@/data/seasons";
 import { completedRounds, type Championship, type ChampionshipRow } from "@/data/standings";
 import { DriverNumber } from "./driver-number";
 import { TeamEmblem } from "./team-artwork";
@@ -97,31 +96,32 @@ export function ChampionshipStandings({ initialKind, initialSeason, initialRound
               const leader = row.position !== null && row.position >= 1 && row.position <= 3;
               const href = kind === "drivers"
                 ? `${driverProfileHref(season.id, row.id)}?from=standings&round=${activeRound.round}`
-                : `/standings/${season.id}/constructors/${encodeURIComponent(row.id)}?round=${activeRound.round}`;
+                : `${constructorProfileHref(season.id, row.id)}?from=standings&round=${activeRound.round}`;
               return (
                 <tr key={row.id} className={leader ? "bg-muted/25" : undefined}>
                   <td className={`w-12 px-2 py-3 font-mono sm:w-16 sm:px-4 ${leader ? "font-semibold text-primary" : "text-muted-foreground"}`}>
                     {row.position ?? (row.classification || "–")}
                   </td>
                   <th scope="row" className="py-1 font-semibold">
-                    <Link href={href} prefetch={false} className="group flex min-h-11 items-center gap-2 py-1 sm:gap-3">
+                    <div className="flex min-h-11 items-center gap-2 py-1 sm:gap-3">
                       {kind === "constructors" && row.team && (
                         <span className="flex shrink-0 items-center gap-2">
                           {row.team.color && <span aria-hidden="true" className="h-5 w-0.5 rounded-full" style={{ backgroundColor: row.team.color }} />}
                           <TeamEmblem team={row.team} className="size-6 shrink-0" />
                         </span>
                       )}
-                      <span className="min-w-0">
-                        <span className="group-hover:text-primary group-hover:underline">{row.name}</span>
+                      <div className="min-w-0">
+                        <Link href={href} prefetch={false} className="hover:text-primary hover:underline">{row.name}</Link>
                         {kind === "drivers" && row.team && (
-                          <span className="mt-0.5 flex items-center gap-1.5 text-xs font-normal text-muted-foreground">
+                          <Link href={`${constructorProfileHref(season.id, row.team.id)}?from=standings-drivers&round=${activeRound.round}`}
+                            prefetch={false} className="mt-0.5 flex items-center gap-1.5 text-xs font-normal text-muted-foreground hover:text-primary hover:underline">
                             {row.team.color && <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: row.team.color }} />}
                             {row.team.name}
-                          </span>
+                          </Link>
                         )}
-                      </span>
+                      </div>
                       {kind === "drivers" && <DriverNumber number={row.number ?? null} artwork={row.numberArtwork} colour={row.team?.color} />}
-                    </Link>
+                    </div>
                   </th>
                   <td className="w-12 px-2 py-3 text-right font-mono sm:w-20 sm:px-4">{row.wins}</td>
                   <td className="w-14 px-2 py-3 text-right font-mono font-semibold sm:w-24 sm:px-4">{points.format(row.points)}</td>
@@ -132,15 +132,5 @@ export function ChampionshipStandings({ initialKind, initialSeason, initialRound
         </table>
       )}
     </div>
-  );
-}
-
-export function BackToStandings({ season, round, kind }: { season: string; round: number; kind: Championship }) {
-  const { selectSeason } = useSeason();
-  return (
-    <Link href={`/standings?season=${season}&round=${round}&kind=${kind}`} onClick={() => selectSeason(season)}
-      className="inline-flex min-h-9 items-center gap-2 text-sm text-muted-foreground hover:text-primary">
-      <ArrowLeft className="size-4" aria-hidden="true" /> Back to standings
-    </Link>
   );
 }

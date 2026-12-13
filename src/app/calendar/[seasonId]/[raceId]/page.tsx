@@ -22,12 +22,13 @@ export default async function RaceWeekendPage({ params, searchParams }: {
   const data = race && season ? await loadWeekendData(season, race, section, selectedSession) : { results: [], weather: [] };
   const podium = section === "overview" ? data.results.flatMap(row =>
     row.position !== null && row.position >= 1 && row.position <= 3 && /^\d+$/.test(row.classification)
-      ? [{ position: row.position, driver: row.driver, team: row.team, number: row.number, artwork: row.artwork, colour: row.colour }]
+      ? [{ position: row.position, driver: row.driver, team: row.team, teamId: row.teamId, number: row.number, artwork: row.artwork, colour: row.colour }]
       : []) : [];
   const existingPodium = season?.podium?.raceId === raceId ? season.podium.places : [];
   const places = podium.length >= existingPodium.length ? podium : existingPodium.map(place => ({
     ...podium.find(row => row.position === place.position && row.driver === place.driver),
     ...place,
+    teamId: season?.teams.find(team => team.name === place.team)?.id,
   }));
   return (
     <RaceWeekend seasonId={seasonId} race={race} section={section}

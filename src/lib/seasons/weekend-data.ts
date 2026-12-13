@@ -51,6 +51,7 @@ type Result = {
   artwork?: string;
   colour?: string;
   team: string | null;
+  teamId?: string | null;
   position: number | null;
   classification: string;
   status: string | null;
@@ -80,7 +81,7 @@ async function resultsForSession(season: SeasonView, race: Race, kind: string): 
   const round = race.round;
   function withArtwork(row: Omit<Result, "artwork" | "colour">, constructorId: string | null) {
     const colour = constructorId ? teamMedia(season.id, constructorId).color : undefined;
-    return { ...row, colour, artwork: driverNumberMedia(season.id, row.id, row.number, colour) };
+    return { ...row, teamId: constructorId, colour, artwork: driverNumberMedia(season.id, row.id, row.number, colour) };
   }
   const imported = process.env.DATABASE_URL && round !== null
     ? await loadImportedResults(year, round, kind).catch(() => []) : [];
@@ -126,6 +127,12 @@ async function resultsForSession(season: SeasonView, race: Race, kind: string): 
     // Match the published name as well as the number before reusing season artwork.
     const known = profile?.name && season.drivers.find(driver =>
       driver.number === row.driverNumber && driver.name.toLowerCase() === profile.name?.toLowerCase());
+    const teamName = profile?.team?.trim().toLowerCase();
+    const matchingTeams = teamName ? season.teams.filter(team => {
+      const name = team.name.trim().toLowerCase();
+      return teamName === name || teamName.startsWith(`${name} `) || (team.id === "rb" && teamName === "racing bulls");
+    }) : [];
+    const teamId = matchingTeams.length === 1 ? matchingTeams[0].id : undefined;
     const colour = profile?.colour && /^[a-f\d]{6}$/i.test(profile.colour) ? `#${profile.colour}` : undefined;
     const segments = Array.isArray(row.duration)
       ? row.duration.map(value => value === null ? null : resultTime(value)) : undefined;
@@ -135,7 +142,7 @@ async function resultsForSession(season: SeasonView, race: Race, kind: string): 
       id: String(row.driverNumber), number: row.driverNumber,
       driver: known ? known.name : profile?.name ?? `Driver ${row.driverNumber}`,
       artwork: known ? driverNumberMedia(season.id, known.id, row.driverNumber, colour) : undefined,
-      colour, team: profile?.team ?? null, position: row.position,
+      colour, team: profile?.team ?? null, teamId, position: row.position,
       classification: row.position === null || row.status === "Disqualified" || row.status === "Did not start" ? "–" : String(row.position),
       status: row.status, time: duration != null ? resultTime(duration) : null, points: null,
       laps: row.laps, gap, segments, grid: data.grid.find(entry => entry.driverNumber === row.driverNumber)?.position,

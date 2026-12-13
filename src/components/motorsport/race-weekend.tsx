@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react";
 import { ArrowLeft } from "lucide-react";
 import { useSeason } from "@/components/preview/season-provider";
 import { EmptyState } from "@/components/ui/empty-state";
-import type { PodiumPlace, Race } from "@/data/seasons";
+import { constructorProfileHref, type PodiumPlace, type Race } from "@/data/seasons";
 import type { WeekendResults, WeekendWeather } from "@/lib/seasons/weekend-data";
 import { DriverNumber } from "./driver-number";
 import { CircuitTrace } from "./race-card";
@@ -81,9 +81,9 @@ function WeekendSchedule({ race, weather }: { race: Race; weather: WeekendWeathe
   );
 }
 
-export type WeekendPodiumPlace = PodiumPlace & { number?: number; artwork?: string; colour?: string };
+export type WeekendPodiumPlace = PodiumPlace & { teamId?: string | null; number?: number; artwork?: string; colour?: string };
 
-function Podium({ places }: { places: WeekendPodiumPlace[] }) {
+function Podium({ places, teamHref }: { places: WeekendPodiumPlace[]; teamHref: (id: string) => string }) {
   return (
     <section aria-labelledby="weekend-podium">
       <h2 id="weekend-podium" className="mb-3 text-lg font-semibold">Race podium</h2>
@@ -95,7 +95,11 @@ function Podium({ places }: { places: WeekendPodiumPlace[] }) {
               <DriverNumber number={place.number ?? null} artwork={place.artwork} colour={place.colour} />
               <div>
                 <p className="font-semibold">{place.driver}</p>
-                {place.team && <p className="mt-0.5 text-xs text-muted-foreground">{place.team}</p>}
+                {place.team && (
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {place.teamId ? <Link href={teamHref(place.teamId)} prefetch={false} className="hover:text-primary hover:underline">{place.team}</Link> : place.team}
+                </p>
+              )}
               </div>
             </li>
           ))}
@@ -105,11 +109,12 @@ function Podium({ places }: { places: WeekendPodiumPlace[] }) {
   );
 }
 
-function Results({ rows, path, selectedSession, sessionOptions }: {
+function Results({ rows, path, selectedSession, sessionOptions, teamHref }: {
   rows: WeekendResults;
   path: string;
   selectedSession: string;
   sessionOptions: string[];
+  teamHref: (id: string) => string;
 }) {
   const raceSession = selectedSession === "race" || selectedSession === "sprint";
   const sprintQualifying = selectedSession === "sprintQualifying" || selectedSession === "sprintShootout";
@@ -191,7 +196,7 @@ function Results({ rows, path, selectedSession, sessionOptions }: {
                       {row.team && (
                         <div className="flex items-center gap-1.5 text-xs font-normal text-muted-foreground">
                           {row.colour && <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: row.colour }} />}
-                          {row.team}
+                          {row.teamId ? <Link href={teamHref(row.teamId)} prefetch={false} className="hover:text-primary hover:underline">{row.team}</Link> : row.team}
                         </div>
                       )}
                       {status(row) && <div className="text-xs font-normal text-muted-foreground">{status(row)}</div>}
@@ -237,6 +242,11 @@ export function RaceWeekend({ seasonId, race, section, places, results, weather,
 }) {
   const { selectSeason } = useSeason();
   const path = race ? `/calendar/${seasonId}/${race.id}` : "/calendar";
+  const teamHref = (id: string) => {
+    const query = new URLSearchParams({ from: section === "results" ? "results" : "weekend", race: race?.id ?? "" });
+    if (section === "results") query.set("session", selectedSession);
+    return `${constructorProfileHref(seasonId, id)}?${query}`;
+  };
   return (
     <div className="space-y-6 sm:space-y-8">
       <Link href={race ? `/calendar#race-${race.id}` : "/calendar"} onClick={() => race && selectSeason(seasonId)}
@@ -268,7 +278,7 @@ export function RaceWeekend({ seasonId, race, section, places, results, weather,
           {section === "overview" && (
             <div className="grid items-start gap-x-10 gap-y-7 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
               <div className="space-y-7">
-                {(race.status === "completed" || places.length > 0) && <Podium places={places} />}
+                {(race.status === "completed" || places.length > 0) && <Podium places={places} teamHref={teamHref} />}
                 <WeekendSchedule race={race} weather={weather} />
               </div>
               <section aria-labelledby="weekend-circuit" className="flex min-w-0 flex-col items-center border-t py-6 text-center lg:self-stretch lg:justify-center lg:py-8">
@@ -281,7 +291,7 @@ export function RaceWeekend({ seasonId, race, section, places, results, weather,
               </section>
             </div>
           )}
-          {section === "results" && <Results rows={results} path={path} selectedSession={selectedSession} sessionOptions={sessionOptions} />}
+          {section === "results" && <Results rows={results} path={path} selectedSession={selectedSession} sessionOptions={sessionOptions} teamHref={teamHref} />}
           {section === "strategy" && <EmptyState title="Strategy unavailable" description="Tyre and pit stop analysis is still in development." />}
           {section === "timeline" && <EmptyState title="Race timeline unavailable" description="Race control events will appear here once the timeline is available." />}
         </>

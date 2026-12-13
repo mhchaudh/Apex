@@ -130,6 +130,15 @@
   background: radial-gradient(ellipse closest-side at center, #25252a, var(--background));
 }
 
+.race-podium-position {
+  color: var(--race-podium-color);
+  text-shadow: 0 0 8px color-mix(in srgb, currentColor 48%, transparent);
+}
+
+.race-podium-gold { --race-podium-color: #e6b149; }
+.race-podium-silver { --race-podium-color: #b1c1d6; }
+.race-podium-bronze { --race-podium-color: #d79971; }
+
 .team-grid-item {
   flex: 0 0 100%;
 }

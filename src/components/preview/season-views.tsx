@@ -7,7 +7,7 @@ import { TeamCar } from "@/components/motorsport/team-artwork";
 import { DriverCard, TeamCard } from "@/components/motorsport/grid-cards";
 import { FeaturedRace } from "@/components/motorsport/race-card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { driverProfileHref, type Driver, type SeasonView } from "@/data/seasons";
+import { constructorProfileHref, driverProfileHref, type Driver, type SeasonView } from "@/data/seasons";
 import { useSeason } from "./season-provider";
 import { SessionCountdown } from "@/components/motorsport/session-countdown";
 
@@ -98,6 +98,7 @@ export function HomeOverview() {
               <ol className="divide-y border-y">
                 {podium.places.map(place => {
                   const driver = season.drivers.find(entry => entry.name === place.driver);
+                  const team = season.teams.find(entry => entry.name === place.team);
                   return (
                     <li key={place.position} className="flex min-h-12 items-center gap-3 py-2">
                       <span className="w-6 shrink-0 font-mono text-sm text-primary">P{place.position}</span>
@@ -108,7 +109,12 @@ export function HomeOverview() {
                               className="hover:text-primary hover:underline">{place.driver}</Link>
                           ) : place.driver}
                         </p>
-                        {place.team && <p className="text-xs text-muted-foreground">{place.team}</p>}
+                        {place.team && (
+                          <p className="text-xs text-muted-foreground">
+                            {team ? <Link href={`${constructorProfileHref(season.id, team.id)}?from=home`} prefetch={false}
+                              className="hover:text-primary hover:underline">{place.team}</Link> : place.team}
+                          </p>
+                        )}
                       </div>
                     </li>
                   );
@@ -128,13 +134,15 @@ export function HomeOverview() {
         <PreviewList title="Top drivers" link={{ href: "/standings", label: "Full standings" }}>
           {leaders.map((driver, index) => (
             <DriverCard key={driver.id} driver={driver} rank={driver.position === undefined ? index + 1 : driver.position} className={listRow}
-              href={`${driverProfileHref(season.id, driver.id)}?from=home`} />
+              href={`${driverProfileHref(season.id, driver.id)}?from=home`}
+              teamHref={driver.team ? `${constructorProfileHref(season.id, driver.team.id)}?from=home` : undefined} />
           ))}
           {!leaders.length && <p className="border-t pt-3 text-sm text-muted-foreground">Driver standings unavailable.</p>}
         </PreviewList>
         <PreviewList title="Top constructors" link={{ href: "/standings", label: "Full standings" }}>
           {constructors.map(({ team, points }, index) => (
-            <TeamCard key={team.id} team={team} detail={`P${team.position ?? index + 1}`} points={points} className={listRow} />
+            <TeamCard key={team.id} team={team} detail={`P${team.position ?? index + 1}`} points={points} className={listRow}
+              href={`${constructorProfileHref(season.id, team.id)}?from=home`} />
           ))}
           {!constructors.length && <p className="border-t pt-3 text-sm text-muted-foreground">Constructor standings unavailable.</p>}
         </PreviewList>
@@ -174,6 +182,7 @@ export function GridOverview() {
                 team={team}
                 detail={`${drivers.length} drivers`}
                 heading="h2"
+                href={constructorProfileHref(season.id, team.id)}
                 className={`${listRow} mt-2 border-t-0`}
               />
               {drivers.map((driver) => (

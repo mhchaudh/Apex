@@ -64,3 +64,7 @@ export type SeasonCatalog = {
 export function driverProfileHref(seasonId: string, driverId: string) {
   return `/grid/${encodeURIComponent(seasonId)}/${encodeURIComponent(driverId)}`;
 }
+
+export function constructorProfileHref(seasonId: string, constructorId: string) {
+  return `/standings/${encodeURIComponent(seasonId)}/constructors/${encodeURIComponent(constructorId)}`;
+}
