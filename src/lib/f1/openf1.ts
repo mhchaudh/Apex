@@ -330,11 +330,13 @@ export function createOpenF1Client(options?: ClientOptions) {
     async getHistoricalRaceStrategy(sessionKey: number) {
       const session = await getHistoricalSession(sessionKey);
       if (session.name !== "Race") throw new F1ProviderError(source, "stints", "invalid-input", "Expected a Grand Prix race session");
-      const stints = await readSessionData("stints", stint, session).catch(() => null);
-      if (!stints?.length) return { session, stints, laps: null, pits: null, messages: null };
-      const [laps, pits, messages] = await Promise.all([
-        readSessionData("laps", lap, session).catch(() => null),
+      const [stints, pits] = await Promise.all([
+        readSessionData("stints", stint, session).catch(() => null),
         readSessionData("pit", pitStop, session).catch(() => null),
+      ]);
+      if (!stints?.length && !pits?.length) return { session, stints, laps: null, pits, messages: null };
+      const [laps, messages] = await Promise.all([
+        readSessionData("laps", lap, session).catch(() => null),
         readSessionData("race_control", raceControl, session).catch(() => null),
       ]);
       return { session, stints, laps, pits, messages };

@@ -25,7 +25,46 @@ type LapSample = {
   pitOutLap: boolean | null;
 };
 
-type PitSample = { driverNumber: number; lapNumber: number; timestamp: string };
+type PitSample = {
+  driverNumber: number;
+  lapNumber: number;
+  timestamp: string;
+  laneDurationSeconds?: number | null;
+  stopDurationSeconds?: number | null;
+};
+
+export type PaceSample = { seconds: number | null; laps: number };
+
+export function paceLabel(seconds: number) {
+  const ms = Math.round(seconds * 1000);
+  return `${Math.floor(ms / 60_000)}:${(ms % 60_000 / 1000).toFixed(3).padStart(6, "0")}`;
+}
+
+function averagePace(laps: LapSample[]): PaceSample {
+  return {
+    seconds: laps.length >= 3 ? laps.reduce((total, lap) => total + (lap.durationSeconds ?? 0), 0) / laps.length : null,
+    laps: laps.length,
+  };
+}
+
+function validDuration(seconds: number | null | undefined) {
+  return seconds != null && Number.isFinite(seconds) && seconds > 0 ? seconds : null;
+}
+
+export type PitStop = {
+  id: string;
+  driverNumber: number;
+  driver: string;
+  team: string | null;
+  lap: number;
+  timestamp: string;
+  previous: Compound | null;
+  next: Compound | null;
+  stationary: number | null;
+  lane: number | null;
+  before: PaceSample;
+  after: PaceSample;
+};
 type ControlSample = { timestamp: string; message: string; flag: string | null; scope: string | null; sector: number | null };
 
 export type StrategySamples = {
@@ -74,16 +113,19 @@ function cautionWindows(events: ControlSample[]) {
 
 export function buildRaceStrategy(samples: StrategySamples, classification: DriverIdentity[]) {
   const identities = new Map(classification.map(driver => [driver.number, driver]));
-  const recordedNumbers = new Set(samples.stints.map(row => row.driverNumber));
+  const recordedNumbers = new Set([...samples.stints, ...(samples.pits ?? [])].map(row => row.driverNumber));
   const numbers = [...identities.keys()].filter(number => recordedNumbers.delete(number)).concat([...recordedNumbers].sort((a, b) => a - b));
   const windows = samples.messages?.length ? cautionWindows(samples.messages) : null;
   const reportedLaps = Math.max(0, ...classification.map(row => row.laps ?? 0));
   const raceLaps = reportedLaps || Math.max(0, ...samples.stints.map(row => Math.max(row.firstLap ?? 0, row.lastLap ?? 0)));
 
+  const pitStops: PitStop[] = [];
   const drivers = numbers.map(number => {
     const identity = identities.get(number);
     const raw = samples.stints.filter(row => row.driverNumber === number).sort((a, b) => a.stintNumber - b.stintNumber);
-    const pitEvents = samples.pits?.filter(row => row.driverNumber === number);
+    const pitEvents = samples.pits ? Array.from(new Map(samples.pits.filter(row => row.driverNumber === number)
+      .map(row => [`${row.lapNumber}:${row.timestamp}`, row])).values())
+      .sort((a, b) => a.lapNumber - b.lapNumber || Date.parse(a.timestamp) - Date.parse(b.timestamp)) : null;
     const pitLaps = new Set(pitEvents?.map(row => row.lapNumber));
     const cleanLaps = windows && pitEvents ? samples.laps?.filter(lap => {
       if (lap.driverNumber !== number || lap.lapNumber <= 1 || lap.pitOutLap !== false ||
@@ -100,24 +142,58 @@ export function buildRaceStrategy(samples: StrategySamples, classification: Driv
         ? lastLap - firstLap + 1 : null;
       const times = firstLap !== null && lastLap !== null && length !== null
         ? cleanLaps.filter(lap => lap.lapNumber >= firstLap && lap.lapNumber <= lastLap) : [];
-      const pace = times.length >= 3 ? times.reduce((total, lap) => total + (lap.durationSeconds ?? 0), 0) / times.length : null;
+      const pace = averagePace(times);
       return {
         number: row.stintNumber, compound: compoundKey(row.compound), firstLap, lastLap, length,
-        tyreAge: row.tyreAgeAtStartLaps, pace, samples: times.length,
+        tyreAge: row.tyreAgeAtStartLaps, pace: pace.seconds, samples: pace.laps,
       };
     });
+    for (const [index, stop] of (pitEvents ?? []).entries()) {
+      const lap = stop.lapNumber;
+      const changes = raw.slice(1).flatMap((next, i) => {
+        const previous = raw[i];
+        if (previous.lastLap === null || next.firstLap === null ||
+            next.stintNumber !== previous.stintNumber + 1 || next.firstLap !== previous.lastLap + 1) return [];
+        // OpenF1 generally records the in-lap. Accept an adjacent out-lap only when the boundary is unique.
+        return next.firstLap === lap + 1 || next.firstLap === lap ? [{ previous, next }] : [];
+      });
+      const atBoundary = changes.length === 1 ? changes[0] : undefined;
+      const competingStop = atBoundary && pitEvents?.some(other => other !== stop &&
+        (other.lapNumber === atBoundary.next.firstLap || other.lapNumber === atBoundary.previous.lastLap));
+      const change = competingStop ? undefined : atBoundary;
+      const earlierStop = pitEvents?.[index - 1]?.lapNumber ?? 0;
+      const laterStop = pitEvents?.[index + 1]?.lapNumber ?? Infinity;
+      const timestamp = Date.parse(stop.timestamp);
+      const start = Math.max(lap - 5, earlierStop + 1, change?.previous.firstLap ?? 1);
+      const end = Math.min(lap + 5, laterStop - 1, change?.next.lastLap ?? Infinity);
+      const before = cleanLaps.filter(sample => sample.lapNumber >= start && sample.lapNumber < lap &&
+        Date.parse(sample.startsAt ?? "") + (sample.durationSeconds ?? 0) * 1000 <= timestamp);
+      const after = cleanLaps.filter(sample => sample.lapNumber > lap && sample.lapNumber <= end &&
+        Date.parse(sample.startsAt ?? "") >= timestamp);
+      pitStops.push({
+        id: `${number}:${lap}:${stop.timestamp}`, driverNumber: number, driver: identity?.driver ?? `Car ${number}`,
+        team: identity?.team ?? null, lap, timestamp: stop.timestamp,
+        previous: change ? compoundKey(change.previous.compound) : null,
+        next: change ? compoundKey(change.next.compound) : null,
+        stationary: validDuration(stop.stopDurationSeconds), lane: validDuration(stop.laneDurationSeconds),
+        before: averagePace(before), after: averagePace(after),
+      });
+    }
     const starting = stints.find(stint => stint.number === 1 && stint.firstLap === 1);
-    const completeSequence = stints.every((stint, index) => stint.number === index + 1);
+    const completeSequence = stints.length > 0 && stints.every((stint, index) => stint.number === index + 1);
     return {
       number, name: identity?.driver ?? `Car ${number}`, team: identity?.team ?? null,
       starting: starting?.compound ?? null,
       // A fresh set of the same compound is still a tyre change. Pit visits are counted independently.
       changes: completeSequence ? Math.max(0, stints.length - 1) : null,
-      stops: pitEvents ? new Set(pitEvents.map(row => row.timestamp)).size : null,
+      stops: pitEvents?.length ?? null,
       stints,
     };
   });
-  return { raceLaps, drivers };
+  return {
+    raceLaps, drivers,
+    pitStops: samples.pits === null ? null : pitStops.sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp)),
+  };
 }
 
 export type RaceStrategyData = ReturnType<typeof buildRaceStrategy>;
