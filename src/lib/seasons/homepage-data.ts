@@ -1,5 +1,6 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
+import { f1DataTag } from "./cache-tag";
 import { and, asc, between, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import type { SeasonView } from "../../data/seasons.ts";
 import { withDatabase, sessions, sessionResults, seasonEntries, drivers, constructors, synchronizationHistory } from "../db/index.ts";
@@ -19,11 +20,11 @@ const load = unstable_cache(async (years: number[]) => withDatabase(async db => 
       .orderBy(desc(sessions.round), asc(sessionResults.position)),
     db.select({ season: synchronizationHistory.season, finishedAt: sql<string>`max(${synchronizationHistory.finishedAt})::text` })
       .from(synchronizationHistory).where(and(inArray(synchronizationHistory.season, years),
-        eq(synchronizationHistory.status, "succeeded"), isNotNull(synchronizationHistory.finishedAt)))
+        eq(synchronizationHistory.status, "succeeded"), sql`${synchronizationHistory.taskKey} not like 'cron:%'`, isNotNull(synchronizationHistory.finishedAt)))
       .groupBy(synchronizationHistory.season),
   ]);
   return { schedule, results, updates };
-}), ["homepage-imported-data-v1"], { revalidate: 60 });
+}), ["homepage-imported-data-v1"], { tags: [f1DataTag], revalidate: 60 });
 
 export async function enrichHomepage(views: SeasonView[]): Promise<SeasonView[]> {
   if (!process.env.DATABASE_URL || !views.length) return views;

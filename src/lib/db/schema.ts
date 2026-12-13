@@ -29,6 +29,7 @@ export const raceWeekends = pgTable("race_weekends", {
   circuitId: text("circuit_id").notNull().references(() => circuits.id),
   name: text().notNull(),
   raceDate: date("race_date").notNull(),
+  cancelled: boolean().notNull().default(false),
   openF1MeetingKey: integer("openf1_meeting_key").unique(),
 }, t => [
   primaryKey({ columns: [t.season, t.round] }),
@@ -47,6 +48,7 @@ export const sessions = pgTable("sessions", {
   startsAt: instant("starts_at"),
   endsAt: instant("ends_at"),
   openF1SessionKey: integer("openf1_session_key").unique(),
+  cancelled: boolean().notNull().default(false),
 }, t => [
   unique("sessions_weekend_kind_unique").on(t.season, t.round, t.kind),
   unique("sessions_id_season_unique").on(t.id, t.season),

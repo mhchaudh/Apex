@@ -37,7 +37,11 @@ export async function saveCalendar(tx: ImportTransaction, calendar: SeasonCalend
   if (scheduled.length) {
     await tx.insert(schema.sessions).values(scheduled).onConflictDoUpdate({
       target: schema.sessions.id,
-      set: { date: sql`excluded.date`, startsAt: sql`excluded.starts_at` },
+      set: {
+        date: sql`excluded.date`,
+        startsAt: sql`case when excluded.date = ${schema.sessions.date}
+          then coalesce(excluded.starts_at, ${schema.sessions.startsAt}) else excluded.starts_at end`,
+      },
       setWhere: sql`${schema.sessions.openF1SessionKey} is null`,
     });
   }
@@ -70,7 +74,7 @@ export type WeekendData = {
   constructors: ConstructorStanding[];
 };
 
-function checkRound(race: Race, rows: Iterable<{ season: number; round: number }>) {
+function checkRound(race: Pick<Race, "season" | "round">, rows: Iterable<{ season: number; round: number }>) {
   for (const row of rows) {
     if (row.season !== race.season || row.round !== race.round) {
       throw new Error("Jolpica row does not belong to the requested round");
@@ -78,7 +82,7 @@ function checkRound(race: Race, rows: Iterable<{ season: number; round: number }
   }
 }
 
-export async function saveClassifications(tx: ImportTransaction, race: Race, kind: "race" | "sprint", results: RaceResult[]) {
+export async function saveClassifications(tx: ImportTransaction, race: Pick<Race, "season" | "round">, kind: "race" | "sprint", results: RaceResult[]) {
   if (!results.length) return "deferred";
   checkRound(race, results);
   await saveRoster(tx, results.map(result => result.driver),
@@ -99,7 +103,7 @@ function standingValues({ season, round, position, classification, points, wins 
   return { season, round, position, classification, points, wins };
 }
 
-export async function saveWeekend(tx: ImportTransaction, race: Race, data: WeekendData) {
+export async function saveWeekend(tx: ImportTransaction, race: Pick<Race, "season" | "round">, data: WeekendData) {
   const { results, drivers, constructors } = data;
   if (!results.length || !drivers.length || !constructors.length) return "deferred";
   checkRound(race, [...drivers, ...constructors]);
@@ -135,24 +139,28 @@ function attachSession<T extends { source: string; sessionKey: number; meetingKe
   });
 }
 
-export async function saveSession(tx: ImportTransaction, id: string, data: SessionData) {
-  await tx.delete(schema.laps).where(eq(schema.laps.sessionId, id));
+export async function saveSession(tx: ImportTransaction, id: string, data: SessionData, merge = false) {
+  if (!merge) await tx.delete(schema.laps).where(eq(schema.laps.sessionId, id));
   await upsert(tx, schema.laps, attachSession(data.laps, id, data.session),
-    [schema.laps.sessionId, schema.laps.driverNumber, schema.laps.lapNumber]);
+    [schema.laps.sessionId, schema.laps.driverNumber, schema.laps.lapNumber],
+    ["startsAt", "durationSeconds", "sector1Seconds", "sector2Seconds", "sector3Seconds", "intermediate1Kph", "intermediate2Kph", "speedTrapKph", "pitOutLap"]);
 
-  await tx.delete(schema.tyreStints).where(eq(schema.tyreStints.sessionId, id));
+  if (!merge) await tx.delete(schema.tyreStints).where(eq(schema.tyreStints.sessionId, id));
   await upsert(tx, schema.tyreStints, attachSession(data.stints, id, data.session),
-    [schema.tyreStints.sessionId, schema.tyreStints.driverNumber, schema.tyreStints.stintNumber]);
+    [schema.tyreStints.sessionId, schema.tyreStints.driverNumber, schema.tyreStints.stintNumber],
+    ["compound", "firstLap", "lastLap", "tyreAgeAtStartLaps"]);
 
-  await tx.delete(schema.pitStops).where(eq(schema.pitStops.sessionId, id));
+  if (!merge) await tx.delete(schema.pitStops).where(eq(schema.pitStops.sessionId, id));
   await upsert(tx, schema.pitStops, attachSession(data.pits, id, data.session),
-    [schema.pitStops.sessionId, schema.pitStops.driverNumber, schema.pitStops.timestamp, schema.pitStops.lapNumber]);
+    [schema.pitStops.sessionId, schema.pitStops.driverNumber, schema.pitStops.timestamp, schema.pitStops.lapNumber],
+    ["laneDurationSeconds", "stopDurationSeconds"]);
 
-  await tx.delete(schema.weather).where(eq(schema.weather.sessionId, id));
+  if (!merge) await tx.delete(schema.weather).where(eq(schema.weather.sessionId, id));
   await upsert(tx, schema.weather, attachSession(data.conditions, id, data.session),
-    [schema.weather.sessionId, schema.weather.timestamp]);
+    [schema.weather.sessionId, schema.weather.timestamp],
+    ["airTemperatureCelsius", "trackTemperatureCelsius", "humidityPercent", "pressureMillibars", "rainfall", "windDirectionDegrees", "windSpeedMetersPerSecond"]);
 
-  await tx.delete(schema.raceControl).where(eq(schema.raceControl.sessionId, id));
+  if (!merge) await tx.delete(schema.raceControl).where(eq(schema.raceControl.sessionId, id));
   await upsert(tx, schema.raceControl, attachSession(data.messages, id, data.session).map(row => ({
     ...row, eventKey: createHash("sha256").update(JSON.stringify(row)).digest("hex"),
   })), [schema.raceControl.sessionId, schema.raceControl.timestamp, schema.raceControl.eventKey]);

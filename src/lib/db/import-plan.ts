@@ -47,23 +47,29 @@ function scheduledKind(race: Race, session: HistoricalSession): SessionKind {
   return kind ?? `openf1:${session.sessionKey}`;
 }
 
-export function matchHistoricalSessions(races: Race[], sessions: HistoricalSession[]) {
+export function matchHistoricalSessions(races: Race[], sessions: HistoricalSession[], racesByMeeting?: ReadonlyMap<number, Race>) {
   const occupied = new Set<string>();
-  const meetings = Map.groupBy(sessions, session => session.meetingKey);
+  const meetings = new Map<number, HistoricalSession[]>();
+  for (const session of sessions) {
+    const meeting = meetings.get(session.meetingKey) ?? [];
+    meeting.push(session);
+    meetings.set(session.meetingKey, meeting);
+  }
 
   // Use the historical Race session date as the anchor. Only match unique dates on both sides.
-  return Array.from(meetings.values()).flatMap(meeting => {
+  return Array.from(meetings, ([meetingKey, meeting]) => {
+    const known = racesByMeeting?.get(meetingKey);
     const raceSessions = meeting.filter(session => session.name === "Race");
-    if (raceSessions.length !== 1) return [];
+    if (!known && raceSessions.length !== 1) return [];
     const anchor = raceSessions[0];
-    const day = anchor.startsAt.slice(0, 10);
+    const day = anchor?.startsAt.slice(0, 10);
     const candidates = races.filter(race => race.season === anchor.season && race.date === day);
-    const sameDay = sessions.filter(session => session.name === "Race" && session.season === anchor.season &&
+    const sameDay = sessions.filter(session => session.name === "Race" && session.season === anchor?.season &&
       session.startsAt.slice(0, 10) === day);
-    if (candidates.length !== 1 || sameDay.length !== 1) return [];
-    const race = candidates[0];
+    if (!known && (candidates.length !== 1 || sameDay.length !== 1)) return [];
+    const race = known ?? candidates[0];
 
-    return [anchor, ...meeting.filter(session => session !== anchor)].map(session => {
+    return meeting.map(session => {
       const expectedKind = scheduledKind(race, session);
       const expectedId = sessionId(race.season, race.round, expectedKind);
       const kind = occupied.has(expectedId) ? `openf1:${session.sessionKey}` as const : expectedKind;
@@ -71,5 +77,5 @@ export function matchHistoricalSessions(races: Race[], sessions: HistoricalSessi
       occupied.add(id);
       return { race, session, kind, id };
     });
-  });
+  }).flat();
 }

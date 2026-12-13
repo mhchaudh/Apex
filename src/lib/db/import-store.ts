@@ -32,12 +32,13 @@ async function lockTask(tx: ImportTransaction, taskKey: string) {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${taskKey}, 0))`);
 }
 
-export async function claimTask(db: ImportDatabase, taskKey: string, season: number) {
+export async function claimTask(db: ImportDatabase, taskKey: string, season: number, refreshSince?: string) {
   return db.transaction(async tx => {
     await lockTask(tx, taskKey);
     const [last] = await tx.select().from(history)
       .where(eq(history.taskKey, taskKey)).orderBy(desc(history.startedAt), desc(history.id)).limit(1);
-    if (last?.status === "succeeded") return { status: "done" } as const;
+    if (last?.status === "succeeded" && (!refreshSince || !last.finishedAt ||
+      Date.parse(last.finishedAt) >= Date.parse(refreshSince))) return { status: "done" } as const;
     if (last?.status === "deferred") {
       const [recent] = await tx.select({ id: history.id }).from(history).where(and(eq(history.id, last.id),
         sql`${history.finishedAt} > clock_timestamp() - interval '15 minutes'`));

@@ -27,3 +27,6 @@ AGENTS.override.md
 # Logs and local files
 npm-debug.log*
 .DS_Store
+
+# Local documentation
+/docs/

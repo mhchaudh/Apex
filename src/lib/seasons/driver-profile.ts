@@ -1,6 +1,7 @@
 import "server-only";
 
 import { unstable_cache } from "next/cache";
+import { f1DataTag } from "./cache-tag";
 import { and, eq } from "drizzle-orm";
 import { driverNumberMedia, driverPortraitMedia, teamMedia } from "@/data/motorsport-media";
 import type { Driver, SeasonView } from "@/data/seasons";
@@ -27,10 +28,10 @@ const storedRaceResults = unstable_cache(async (year: number, driverId: string) 
       .where(and(eq(sessions.season, year), eq(sessions.kind, "race"))),
   ]);
   return { results, rounds };
-}), ["profile-season-races-v1"], { revalidate: 60 });
+}), ["profile-season-races-v1"], { tags: [f1DataTag], revalidate: 60 });
 
-const historicalSessions = unstable_cache(openF1.getSessions, ["weekend-historical-sessions-v1"], { revalidate: 300 });
-const sessionDrivers = unstable_cache(openF1.getHistoricalDrivers, ["profile-session-driver-v1"], { revalidate: 900 });
+const historicalSessions = unstable_cache(openF1.getSessions, ["weekend-historical-sessions-v1"], { tags: [f1DataTag], revalidate: 300 });
+const sessionDrivers = unstable_cache(openF1.getHistoricalDrivers, ["profile-session-driver-v1"], { tags: [f1DataTag], revalidate: 900 });
 
 function officialPortrait(url: string | null | undefined) {
   if (!url) return null;

@@ -76,6 +76,7 @@ type TransportOptions = {
   wait?: Wait;
   limiter?: ReturnType<typeof createRateLimiter>;
   timeoutMs?: number;
+  signal?: AbortSignal;
 };
 
 const limiters = {
@@ -95,10 +96,13 @@ export function createTransport(provider: Provider, options: TransportOptions = 
   return async function get<T>(url: URL, parse: (value: unknown) => T): Promise<T> {
     const endpoint = url.pathname;
     for (let attempt = 0; ; attempt++) {
+      options.signal?.throwIfAborted();
       if (!(await limiter.acquire(maxWaitMs))) {
         throw new F1ProviderError(provider, endpoint, "rate-limit", "Local request budget is exhausted");
       }
-      const signal = AbortSignal.timeout(options.timeoutMs ?? 8000);
+      options.signal?.throwIfAborted();
+      const timeout = AbortSignal.timeout(options.timeoutMs ?? 8000);
+      const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
       let error: F1ProviderError;
       try {
         const response = await request(url, {
@@ -145,6 +149,7 @@ export function createTransport(provider: Provider, options: TransportOptions = 
         }
       }
 
+      options.signal?.throwIfAborted();
       const delay = Math.max(error.retryAfterMs ?? 0, 250 * 2 ** attempt);
       if (error.status === 429 || (error.status === 503 && error.retryAfterMs !== undefined)) {
         limiter.defer(delay);

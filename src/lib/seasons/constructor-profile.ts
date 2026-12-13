@@ -1,6 +1,7 @@
 import "server-only";
 
 import { unstable_cache } from "next/cache";
+import { f1DataTag } from "./cache-tag";
 import { and, eq } from "drizzle-orm";
 import { driverNumberMedia, teamMedia } from "@/data/motorsport-media";
 import type { SeasonView } from "@/data/seasons";
@@ -9,8 +10,8 @@ import { constructors, drivers, seasonEntries, sessionResults, sessions, withDat
 import { jolpica } from "../f1/index";
 import { loadChampionship } from "./championship";
 
-const publishedResults = unstable_cache(jolpica.getConstructorRaceResults, ["profile-constructor-races-v1"], { revalidate: 900 });
-const seasonConstructors = unstable_cache(jolpica.getConstructors, ["profile-season-constructors-v1"], { revalidate: 900 });
+const publishedResults = unstable_cache(jolpica.getConstructorRaceResults, ["profile-constructor-races-v1"], { tags: [f1DataTag], revalidate: 900 });
+const seasonConstructors = unstable_cache(jolpica.getConstructors, ["profile-season-constructors-v1"], { tags: [f1DataTag], revalidate: 900 });
 
 const storedResults = unstable_cache(async (year: number, constructorId: string) => withDatabase(async db => {
   const [results, rounds, identity] = await Promise.all([
@@ -28,7 +29,7 @@ const storedResults = unstable_cache(async (year: number, constructorId: string)
     db.select({ nationality: constructors.nationality }).from(constructors).where(eq(constructors.id, constructorId)),
   ]);
   return { results, rounds, nationality: identity[0]?.nationality };
-}), ["profile-constructor-stored-v1"], { revalidate: 60 });
+}), ["profile-constructor-stored-v1"], { tags: [f1DataTag], revalidate: 60 });
 
 export async function loadConstructorProfile(season: SeasonView, constructorId: string) {
   const rosterTeam = season.teams.find(team => team.id === constructorId);

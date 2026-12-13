@@ -1,6 +1,7 @@
 import "server-only";
 
 import { unstable_cache } from "next/cache";
+import { f1DataTag } from "./cache-tag";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { driverNumberMedia, teamMedia } from "@/data/motorsport-media";
 import type { Race, SeasonView } from "@/data/seasons";
@@ -30,7 +31,7 @@ const loadImportedResults = unstable_cache(async (season: number, round: number,
     .innerJoin(drivers, eq(drivers.id, seasonEntries.driverId))
     .leftJoin(constructors, eq(constructors.id, seasonEntries.constructorId))
     .where(and(eq(sessions.season, season), eq(sessions.round, round), eq(sessions.kind, kind)))
-    .orderBy(asc(sessionResults.position))), ["weekend-results-v3"], { revalidate: 60 });
+    .orderBy(asc(sessionResults.position))), ["weekend-results-v3"], { tags: [f1DataTag], revalidate: 60 });
 
 const loadWeather = unstable_cache(async (season: number, round: number) =>
   withDatabase(db => db.select({
@@ -41,7 +42,7 @@ const loadWeather = unstable_cache(async (season: number, round: number) =>
   }).from(sessions)
     .innerJoin(weather, eq(weather.sessionId, sessions.id))
     .where(and(eq(sessions.season, season), eq(sessions.round, round)))
-    .groupBy(sessions.kind)), ["weekend-weather-v1"], { revalidate: 60 });
+    .groupBy(sessions.kind)), ["weekend-weather-v1"], { tags: [f1DataTag], revalidate: 60 });
 
 export type WeekendWeather = Awaited<ReturnType<typeof loadWeather>>;
 type Result = {
@@ -66,10 +67,10 @@ type Result = {
 
 export type WeekendResults = Result[];
 
-const loadQualifying = unstable_cache(jolpica.getQualifyingResults, ["weekend-qualifying-v1"], { revalidate: 900 });
-const loadSprint = unstable_cache(jolpica.getSprintResults, ["weekend-sprint-v1"], { revalidate: 900 });
-const loadMeetingSessions = unstable_cache(openF1.getSessions, ["weekend-historical-sessions-v1"], { revalidate: 300 });
-const loadHistoricalClassification = unstable_cache(openF1.getHistoricalClassification, ["weekend-openf1-classification-v2"], { revalidate: 300 });
+const loadQualifying = unstable_cache(jolpica.getQualifyingResults, ["weekend-qualifying-v1"], { tags: [f1DataTag], revalidate: 900 });
+const loadSprint = unstable_cache(jolpica.getSprintResults, ["weekend-sprint-v1"], { tags: [f1DataTag], revalidate: 900 });
+const loadMeetingSessions = unstable_cache(openF1.getSessions, ["weekend-historical-sessions-v1"], { tags: [f1DataTag], revalidate: 300 });
+const loadHistoricalClassification = unstable_cache(openF1.getHistoricalClassification, ["weekend-openf1-classification-v2"], { tags: [f1DataTag], revalidate: 300 });
 
 function resultTime(seconds: number) {
   const milliseconds = Math.round(seconds * 1000);

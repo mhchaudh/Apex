@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
+import { f1DataTag } from "./cache-tag";
 import type { SeasonCatalog, SeasonView } from "../../data/seasons.ts";
 import { jolpica, openF1 } from "../f1/index.ts";
 import { openF1SessionKinds } from "../f1/openf1.ts";
@@ -9,7 +10,7 @@ import { addChampionship, presentCalendar } from "./presentation.ts";
 import { enrichHomepage } from "./homepage-data.ts";
 import { resolveSeasons } from "./resolve.ts";
 
-const cacheOptions = { revalidate: 900 };
+const cacheOptions = { tags: [f1DataTag], revalidate: 900 };
 const getCalendar = unstable_cache(jolpica.getCalendar, ["season-calendar-v1"], cacheOptions);
 const getPublishedSessions = unstable_cache(openF1.getPublishedSessions, ["published-sessions-v1"], cacheOptions);
 const getMeetings = unstable_cache(openF1.getMeetingSchedules, ["season-meetings-v1"], cacheOptions);

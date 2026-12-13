@@ -1,6 +1,7 @@
 import "server-only";
 
 import { unstable_cache } from "next/cache";
+import { f1DataTag } from "./cache-tag";
 import { and, desc, eq, lte } from "drizzle-orm";
 import { driverNumberMedia, teamMedia } from "@/data/motorsport-media";
 import type { Championship, ChampionshipRow } from "@/data/standings";
@@ -23,7 +24,7 @@ const storedDrivers = unstable_cache(async (year: number, round: number) => with
     .where(and(eq(sessions.season, year), eq(sessions.kind, "race"), lte(sessions.round, round)))
     .orderBy(seasonEntries.driverId, desc(sessions.round), sessionResults.position);
   return standings.map(row => ({ ...row, entry: entries.find(entry => entry.driverId === row.id) }));
-}), ["standings-stored-drivers-v1"], { revalidate: 60 });
+}), ["standings-stored-drivers-v1"], { tags: [f1DataTag], revalidate: 60 });
 
 const storedConstructors = unstable_cache(async (year: number, round: number) => withDatabase(db =>
   db.select({
@@ -31,7 +32,7 @@ const storedConstructors = unstable_cache(async (year: number, round: number) =>
     classification: constructorStandings.classification, points: constructorStandings.points, wins: constructorStandings.wins,
   }).from(constructorStandings).innerJoin(constructors, eq(constructors.id, constructorStandings.constructorId))
     .where(and(eq(constructorStandings.season, year), eq(constructorStandings.round, round)))),
-["standings-stored-constructors-v1"], { revalidate: 60 });
+["standings-stored-constructors-v1"], { tags: [f1DataTag], revalidate: 60 });
 
 export async function loadChampionship(season: string, round: number, kind: Championship): Promise<ChampionshipRow[]> {
   const year = Number(season);
