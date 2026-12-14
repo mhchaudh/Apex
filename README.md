@@ -1,58 +1,33 @@
 # APEX
 
-A personal Formula 1 race centre.
+A personal Formula 1 race centre. I wanted one place to check the next Grand Prix, follow the championship and look back at how a race unfolded.
 
-[Open APEX](https://apex-dusky-five.vercel.app/) · `Next.js` `TypeScript` `PostgreSQL` `Gemini`
+**[Visit APEX](https://apex-dusky-five.vercel.app/)**
 
-I wanted one place to see what's on next, catch up on a Grand Prix and dig into how a race unfolded.
+## Race weekends
 
-| 3 data sources | 17 database tables | Streaming AI responses |
-| :---: | :---: | :---: |
-
-## Race centre
-
-| Area | What's available |
-| --- | --- |
-| Race weekends | Schedules, session results, previews and recaps |
-| Championships | Driver and constructor standings by round |
-| Race analysis | Tyre strategy, pit stops, race timelines and lap telemetry |
-| APEX Intelligence | F1 questions answered using race data and Gemini |
+- Weekend schedules, session results and driver and team profiles.
+- Championship standings by round and progression charts.
+- Historical tyre strategy, pit stops, lap telemetry and race timelines.
+- Race previews, recaps and an assistant for F1 questions.
 
 Coverage varies by race and session.
 
-## Data pipeline
+## Where the data comes from
 
-```text
-Jolpica F1     OpenF1      Open-Meteo
-     |            |            |
-     +------------+------------+
-                  |
-        Import / scheduled sync
-                  |
-         PostgreSQL / Drizzle
-                  |
-        Next.js API + interface
-                  |
-         APEX Intelligence
-```
-
-Imports are resumable and use rate limiting, retries and lease-based synchronization. APEX Intelligence retrieves relevant race data for weekend-specific questions and uses Gemini for general F1 explanations.
-
-## Stack
-
-| Area | Tools |
+| Source | Data |
 | --- | --- |
-| Interface | Next.js App Router, React, TypeScript, Tailwind CSS, shadcn/ui |
-| Charts | Recharts |
-| Data | Neon PostgreSQL, Drizzle ORM |
-| Assistant | Google Gemini |
-| Hosting | Vercel, Vercel Cron |
+| [Jolpica F1](https://github.com/jolpica/jolpica-f1) | Calendars, results and standings |
+| [OpenF1](https://openf1.org/) | Historical session and telemetry data |
+| [Open-Meteo](https://open-meteo.com/) | Weather forecasts |
 
-I used OpenAI Codex to help integrate Gemini, connect the assistant to race data and refine the interface and import workflows.
+Data is stored in a 17-table PostgreSQL schema. Imports can resume between batches and use retries, rate limiting and lease-based synchronization. APEX Intelligence retrieves race data for specific questions and streams responses from Gemini.
+
+**Stack:** Next.js App Router, TypeScript, Tailwind CSS, shadcn/ui, Recharts, Drizzle ORM, Neon, Gemini and Vercel.
 
 ## Run locally
 
-Requires Node.js 24 and npm. The demo dataset works without database credentials.
+Requires Node.js 24. Demo data works without a database connection.
 
 ```bash
 npm ci
@@ -61,15 +36,20 @@ npm run dev
 
 Open [localhost:3000](http://localhost:3000).
 
-For live data, copy [`.env.example`](.env.example) to `.env.local` and set `DATABASE_URL` to your pooled Neon connection string. Optionally set `DATABASE_URL_UNPOOLED` for migrations.
+<details>
+<summary>Connect a database and import race data</summary>
+
+Copy [`.env.example`](.env.example) to `.env.local` and set `DATABASE_URL` to your pooled Neon connection string. Optionally set `DATABASE_URL_UNPOOLED` for migrations.
 
 ```bash
 npm run db:migrate
 npm run db:import -- --batch-size=2
 ```
 
-Repeat imports until no work remains. Set `GEMINI_API_KEY` to enable Gemini responses locally.
+Repeat until the import reports no remaining work. Set `GEMINI_API_KEY` to enable Gemini responses locally.
 
-[Database schema](src/lib/db/schema.ts) · [Import scripts](scripts/) · [API routes](src/app/api/)
+</details>
 
-APEX is an independent fan project.
+[Schema](src/lib/db/schema.ts) · [Import scripts](scripts/) · [API routes](src/app/api/)
+
+An independent fan project. I used OpenAI Codex to help integrate Gemini, connect the assistant to race data and refine the UI and import workflows.
