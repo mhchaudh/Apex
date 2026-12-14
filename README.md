@@ -1,39 +1,75 @@
 # APEX
 
-I built APEX as a personal Formula 1 race centre. I wanted one place to see what’s on next, catch up on a Grand Prix, and dig into how a race unfolded. APEX brings together weekend schedules and results, driver and team profiles, championship standings by round, and historical analysis for tyre strategy, pit stops, race timelines, and lap telemetry. Coverage varies by race and session.
+A personal Formula 1 race centre.
 
-APEX Intelligence is the built-in F1 assistant. It uses APEX’s race data for questions about specific weekends and Gemini for general F1 explanations. Upcoming weekends can have a race preview, and completed weekends can have a recap.
+[Open APEX](https://apex-dusky-five.vercel.app/) · `Next.js` `TypeScript` `PostgreSQL` `Gemini`
 
-## Tech Stack
+I wanted one place to see what's on next, catch up on a Grand Prix and dig into how a race unfolded.
 
-- Next.js App Router, React, TypeScript, Tailwind CSS, and shadcn/ui
-- Recharts for championship progression and telemetry comparisons
-- Neon PostgreSQL and Drizzle ORM for race data and synchronization history
-- Jolpica F1 for calendars, race results, and championship standings, OpenF1 for historical session data, and Open-Meteo for forecasts
-- Google Gemini for APEX Intelligence, Vercel Hobby for hosting, and Vercel Cron for daily synchronization
+| 3 data sources | 17 database tables | Streaming AI responses |
+| :---: | :---: | :---: |
 
-I used OpenAI Codex to help integrate Gemini, connect the assistant to APEX’s race data, and refine the interface and data import workflows.
+## Race centre
 
-## Run Locally
+| Area | What's available |
+| --- | --- |
+| Race weekends | Schedules, session results, previews and recaps |
+| Championships | Driver and constructor standings by round |
+| Race analysis | Tyre strategy, pit stops, race timelines and lap telemetry |
+| APEX Intelligence | F1 questions answered using race data and Gemini |
 
-You’ll need Node.js 24 and npm. To start the app with its demo data, run:
+Coverage varies by race and session.
+
+## Data pipeline
+
+```text
+Jolpica F1     OpenF1      Open-Meteo
+     |            |            |
+     +------------+------------+
+                  |
+        Import / scheduled sync
+                  |
+         PostgreSQL / Drizzle
+                  |
+        Next.js API + interface
+                  |
+         APEX Intelligence
+```
+
+Imports are resumable and use rate limiting, retries and lease-based synchronization. APEX Intelligence retrieves relevant race data for weekend-specific questions and uses Gemini for general F1 explanations.
+
+## Stack
+
+| Area | Tools |
+| --- | --- |
+| Interface | Next.js App Router, React, TypeScript, Tailwind CSS, shadcn/ui |
+| Charts | Recharts |
+| Data | Neon PostgreSQL, Drizzle ORM |
+| Assistant | Google Gemini |
+| Hosting | Vercel, Vercel Cron |
+
+I used OpenAI Codex to help integrate Gemini, connect the assistant to race data and refine the interface and import workflows.
+
+## Run locally
+
+Requires Node.js 24 and npm. The demo dataset works without database credentials.
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000) in your browser.
+Open [localhost:3000](http://localhost:3000).
 
-To use a Neon database, copy [`.env.example`](.env.example) to `.env.local` and set `DATABASE_URL` to your pooled connection string. You can also set `DATABASE_URL_UNPOOLED` to the direct connection string for migrations. Apply the migrations and import racing data in batches:
+For live data, copy [`.env.example`](.env.example) to `.env.local` and set `DATABASE_URL` to your pooled Neon connection string. Optionally set `DATABASE_URL_UNPOOLED` for migrations.
 
 ```bash
 npm run db:migrate
 npm run db:import -- --batch-size=2
 ```
 
-Repeat the import until it reports no remaining work. To enable Gemini responses locally, set `GEMINI_API_KEY` to a key from a free-tier Google AI Studio project.
+Repeat imports until no work remains. Set `GEMINI_API_KEY` to enable Gemini responses locally.
 
-## Live Site
+[Database schema](src/lib/db/schema.ts) · [Import scripts](scripts/) · [API routes](src/app/api/)
 
-[apex-dusky-five.vercel.app](https://apex-dusky-five.vercel.app/)
+APEX is an independent fan project.
