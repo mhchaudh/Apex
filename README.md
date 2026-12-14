@@ -1,10 +1,10 @@
 <h1 align="center"><img src="readme-assets/title.svg" alt="APEX" width="100%"></h1>
 
 <p align="center">
-  <a href="https://apex-dusky-five.vercel.app/">Live site</a> &nbsp;·&nbsp;
-  <a href="#features">Features</a> &nbsp;·&nbsp;
-  <a href="#data-and-architecture">Data</a> &nbsp;·&nbsp;
-  <a href="#setup">Setup</a> &nbsp;·&nbsp;
+  <a href="https://apex-dusky-five.vercel.app/">Live</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#data-and-architecture">Data</a> ·
+  <a href="#setup">Setup</a> ·
   <a href="#checks">Checks</a>
 </p>
 
