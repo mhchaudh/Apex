@@ -3,51 +3,50 @@
 <p align="center">
   <a href="https://apex-dusky-five.vercel.app/">Live site</a> &nbsp;·&nbsp;
   <a href="#features">Features</a> &nbsp;·&nbsp;
+  <a href="#data-and-architecture">Data</a> &nbsp;·&nbsp;
   <a href="#setup">Setup</a> &nbsp;·&nbsp;
   <a href="#checks">Checks</a>
 </p>
 
-**APEX** is a Formula 1 web app for following a season and reviewing individual race weekends. It connects the calendar, championship tables and driver profiles to the results and telemetry behind them.
+<p align="center">
+  <code>Next.js</code> <code>React</code> <code>TypeScript</code> <code>PostgreSQL</code> <code>Drizzle&nbsp;ORM</code> <code>Recharts</code> <code>Gemini</code> <code>Vercel&nbsp;Cron</code>
+</p>
 
-## Features
+**APEX** is a Formula 1 race centre. The season view covers the calendar, driver profiles and both championships. Each Grand Prix has a weekend view with session results, pit stops, tyre stints and lap data.
+
+## <img src="readme-assets/section-01.svg" width="42" alt="" align="absmiddle">Features
 
 | View | What's included |
 | --- | --- |
-| [Calendar](https://apex-dusky-five.vercel.app/calendar) | Session times, circuit details, forecasts and race previews |
-| [Race weekend](https://apex-dusky-five.vercel.app/calendar/2026/2026-5?section=strategy) | Session results, race recaps, event timelines, tyre stints and pit stops |
-| [Championship](https://apex-dusky-five.vercel.app/standings) | Driver and constructor standings by round, points progression and season profiles |
-| [Insights](https://apex-dusky-five.vercel.app/insights) | Sector times and two-lap comparisons of speed, throttle, braking and gear |
-| [APEX Intelligence](https://apex-dusky-five.vercel.app/ai) | Questions about specific races, driver comparisons and general F1 explanations |
+| **[Calendar](https://apex-dusky-five.vercel.app/calendar)** | Session times, circuit details, forecasts and race previews |
+| **[Race weekend](https://apex-dusky-five.vercel.app/calendar/2026/2026-5?section=strategy)** | Session results, race recaps, event timelines, tyre stints and pit stops |
+| **[Championship](https://apex-dusky-five.vercel.app/standings)** | Driver and constructor standings by round, points progression and season profiles |
+| **[Insights](https://apex-dusky-five.vercel.app/insights)** | Sector times and two-lap comparisons of speed, throttle, braking and gear |
+| **[APEX Intelligence](https://apex-dusky-five.vercel.app/ai)** | Questions about specific races, driver comparisons and general F1 explanations |
 
-<details>
-<summary><strong>Screenshot and example</strong> · Telemetry at the Canadian Grand Prix</summary>
+## <img src="readme-assets/section-02.svg" width="42" alt="" align="absmiddle">Data and architecture
 
-![Russell and Verstappen on lap 10 in Montréal, with sector times and four telemetry charts](readme-assets/canada-lap-10.png)
+APEX gets schedules and results from Jolpica F1, session data from OpenF1 and forecasts from [Open-Meteo](src/lib/race-preview/forecast.ts). The [F1 clients](src/lib/f1) handle both racing APIs. Older races may have results without lap telemetry.
 
-In **Insights**, select the 2026 Canadian Grand Prix, the race session and lap 10 for George Russell and Max Verstappen. The sector times show a gap of 0.681 seconds, including 0.347 seconds in sector two.
+**Imports and storage**<br>
+Drizzle maps race data and import history to [PostgreSQL tables](src/lib/db/schema.ts). The [batch importer](src/lib/db/import.ts) can resume interrupted imports. Vercel Cron runs a [daily sync](src/lib/db/daily-sync.ts).
 
-The charts [align samples by elapsed time](src/lib/telemetry/sampling.ts). At the same timestamp the cars may be at different points on the circuit.
+**Strategy and telemetry**<br>
+The [stint calculations](src/lib/strategy/stints.ts) exclude pit laps, out-laps and caution periods when comparing pace. The Recharts plots [align laps by elapsed time](src/lib/telemetry/sampling.ts), so the cars can be at different points on the circuit at the same timestamp.
 
-</details>
+**Race questions**<br>
+Gemini uses [race data tools](src/lib/ai/tools/registry.ts) to look up results, standings and strategy for the selected weekend.
 
-## Data and architecture
+## <img src="readme-assets/section-03.svg" width="42" alt="" align="absmiddle">Setup
 
-The Next.js app uses TypeScript, React and Recharts. [Jolpica F1 and OpenF1 clients](src/lib/f1) supply schedules, classifications and session data. [Open-Meteo](src/lib/race-preview/forecast.ts) supplies forecasts. Older races may have results without lap telemetry.
-
-- **Storage.** Drizzle maps race data and import history to [PostgreSQL tables](src/lib/db/schema.ts). The [batch importer](src/lib/db/import.ts) can resume interrupted work. Vercel Cron runs a [daily sync](src/lib/db/daily-sync.ts).
-- **Analysis.** The [strategy calculations](src/lib/strategy/stints.ts) exclude pit laps, out-laps and caution periods when comparing pace across a tyre stint.
-- **Assistant.** Gemini uses [race data tools](src/lib/ai/tools/registry.ts) to look up results, standings and strategy for the selected weekend.
-
-## Setup
-
-With Node.js 24 and npm, run these commands from the repository root.
+The bundled demo runs without credentials. Use **Node.js 24** and **npm** from the repository root.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). The bundled demo works without credentials.
+Open [localhost:3000](http://localhost:3000).
 
 <details>
 <summary><strong>Optional configuration</strong> · Neon PostgreSQL, historical data and Gemini</summary>
@@ -63,7 +62,7 @@ Repeat the import command until no work remains. To enable model responses, set 
 
 </details>
 
-## Checks
+## <img src="readme-assets/section-04.svg" width="42" alt="" align="absmiddle">Checks
 
 ```sh
 npm run typecheck
