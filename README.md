@@ -1,55 +1,39 @@
 # APEX
 
-A personal Formula 1 race centre. I wanted one place to check the next Grand Prix, follow the championship and look back at how a race unfolded.
+I built APEX as a personal Formula 1 race centre. I wanted one place to see what’s on next, catch up on a Grand Prix, and dig into how a race unfolded. APEX brings together weekend schedules and results, driver and team profiles, championship standings by round, and historical analysis for tyre strategy, pit stops, race timelines, and lap telemetry. Coverage varies by race and session.
 
-**[Visit APEX](https://apex-dusky-five.vercel.app/)**
+APEX Intelligence is the built-in F1 assistant. It uses APEX’s race data for questions about specific weekends and Gemini for general F1 explanations. Upcoming weekends can have a race preview, and completed weekends can have a recap.
 
-## Race weekends
+## Tech Stack
 
-- Weekend schedules, session results and driver and team profiles.
-- Championship standings by round and progression charts.
-- Historical tyre strategy, pit stops, lap telemetry and race timelines.
-- Race previews, recaps and an assistant for F1 questions.
+- Next.js App Router, React, TypeScript, Tailwind CSS, and shadcn/ui
+- Recharts for championship progression and telemetry comparisons
+- Neon PostgreSQL and Drizzle ORM for race data and synchronization history
+- Jolpica F1 for calendars, race results, and championship standings, OpenF1 for historical session data, and Open-Meteo for forecasts
+- Google Gemini for APEX Intelligence, Vercel Hobby for hosting, and Vercel Cron for daily synchronization
 
-Coverage varies by race and session.
+I used OpenAI Codex to help integrate Gemini, connect the assistant to APEX’s race data, and refine the interface and data import workflows.
 
-## Where the data comes from
+## Run Locally
 
-| Source | Data |
-| --- | --- |
-| [Jolpica F1](https://github.com/jolpica/jolpica-f1) | Calendars, results and standings |
-| [OpenF1](https://openf1.org/) | Historical session and telemetry data |
-| [Open-Meteo](https://open-meteo.com/) | Weather forecasts |
-
-Data is stored in a 17-table PostgreSQL schema. Imports can resume between batches and use retries, rate limiting and lease-based synchronization. APEX Intelligence retrieves race data for specific questions and streams responses from Gemini.
-
-**Stack:** Next.js App Router, TypeScript, Tailwind CSS, shadcn/ui, Recharts, Drizzle ORM, Neon, Gemini and Vercel.
-
-## Run locally
-
-Requires Node.js 24. Demo data works without a database connection.
+You’ll need Node.js 24 and npm. To start the app with its demo data, run:
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000).
+Open [localhost:3000](http://localhost:3000) in your browser.
 
-<details>
-<summary>Connect a database and import race data</summary>
-
-Copy [`.env.example`](.env.example) to `.env.local` and set `DATABASE_URL` to your pooled Neon connection string. Optionally set `DATABASE_URL_UNPOOLED` for migrations.
+To use a Neon database, copy [`.env.example`](.env.example) to `.env.local` and set `DATABASE_URL` to your pooled connection string. You can also set `DATABASE_URL_UNPOOLED` to the direct connection string for migrations. Apply the migrations and import racing data in batches:
 
 ```bash
 npm run db:migrate
 npm run db:import -- --batch-size=2
 ```
 
-Repeat until the import reports no remaining work. Set `GEMINI_API_KEY` to enable Gemini responses locally.
+Repeat the import until it reports no remaining work. To enable Gemini responses locally, set `GEMINI_API_KEY` to a key from a free-tier Google AI Studio project.
 
-</details>
+## Live Site
 
-[Schema](src/lib/db/schema.ts) · [Import scripts](scripts/) · [API routes](src/app/api/)
-
-An independent fan project. I used OpenAI Codex to help integrate Gemini, connect the assistant to race data and refine the UI and import workflows.
+[apex-dusky-five.vercel.app](https://apex-dusky-five.vercel.app/)
