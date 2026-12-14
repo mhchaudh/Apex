@@ -10,10 +10,11 @@ export default async function RaceWeekendPage({ params, searchParams }: {
   searchParams: Promise<{ section?: string | string[]; session?: string | string[] }>;
 }) {
   const [{ seasonId, raceId }, query, catalog] = await Promise.all([params, searchParams, loadSeasonCatalog()]);
-  const section = query.section === "results" || query.section === "strategy" || query.section === "timeline"
-    ? query.section : "overview";
   const season = (catalog?.seasons ?? previewSeasons).find(season => season.id === seasonId);
   const race = season?.races.find(race => race.id === raceId);
+  const previewAvailable = season?.source === "f1" && race?.status === "upcoming";
+  const section = query.section === "results" || query.section === "strategy" || query.section === "timeline" ||
+    (query.section === "preview" && previewAvailable) ? query.section : "overview";
   const sessionOptions = [...new Set([
     ...(race?.sessions ?? []).filter(session => session.kind !== "weekend" && !session.cancelled)
       .toSorted((a, b) => (a.startsAt ?? a.date ?? "9999").localeCompare(b.startsAt ?? b.date ?? "9999"))
@@ -39,6 +40,6 @@ export default async function RaceWeekendPage({ params, searchParams }: {
   return (
     <RaceWeekend seasonId={seasonId} race={race} section={section}
       places={places} selectedSession={selectedSession} sessionOptions={sessionOptions}
-      results={data.results} weather={data.weather} strategy={strategy} timeline={timeline} />
+      results={data.results} weather={data.weather} strategy={strategy} timeline={timeline} previewAvailable={previewAvailable} />
   );
 }

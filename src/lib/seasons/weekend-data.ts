@@ -33,7 +33,7 @@ export const loadImportedResults = unstable_cache(async (season: number, round: 
     .where(and(eq(sessions.season, season), eq(sessions.round, round), eq(sessions.kind, kind)))
     .orderBy(asc(sessionResults.position))), ["weekend-results-v3"], { tags: [f1DataTag], revalidate: 60 });
 
-const loadWeather = unstable_cache(async (season: number, round: number) =>
+export const loadRaceWeather = unstable_cache(async (season: number, round: number) =>
   withDatabase(db => db.select({
     kind: sessions.kind,
     air: sql<number | null>`round(avg(${weather.airTemperatureCelsius})::numeric)::integer`,
@@ -44,7 +44,7 @@ const loadWeather = unstable_cache(async (season: number, round: number) =>
     .where(and(eq(sessions.season, season), eq(sessions.round, round)))
     .groupBy(sessions.kind)), ["weekend-weather-v1"], { tags: [f1DataTag], revalidate: 60 });
 
-export type WeekendWeather = Awaited<ReturnType<typeof loadWeather>>;
+export type WeekendWeather = Awaited<ReturnType<typeof loadRaceWeather>>;
 type Result = {
   id: string;
   driver: string;
@@ -161,7 +161,7 @@ export async function loadWeekendData(season: SeasonView, race: Race, section: s
     season.source === "f1" && ((section === "overview" && isHistorical) || (section === "results" && canShowResults))
       ? resultsForSession(season, race, section === "overview" ? "race" : selectedSession) : [],
     process.env.DATABASE_URL && round !== null && season.source === "f1" && section === "overview" &&
-      (isHistorical || race.status === "in-progress") ? loadWeather(Number(season.id), round).catch(() => []) : [],
+      (isHistorical || race.status === "in-progress") ? loadRaceWeather(Number(season.id), round).catch(() => []) : [],
   ]);
   return { results, weather: conditions };
 }

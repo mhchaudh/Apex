@@ -218,3 +218,16 @@ export const synchronizationHistory = pgTable("synchronization_history", {
   index("sync_season_history_idx").on(t.season, t.startedAt),
   uniqueIndex("sync_one_running_per_task").on(t.taskKey).where(sql`${t.status} = 'running'`),
 ]);
+
+export const raceRecaps = pgTable("race_recaps", {
+  season: integer().notNull(),
+  round: integer().notNull(),
+  dataVersion: text("data_version"),
+  body: jsonb().$type<import("../race-recap/types.ts").RaceRecap>(),
+  generatedAt: instant("generated_at"),
+  leaseId: uuid("lease_id"),
+  leaseUntil: instant("lease_until"),
+}, t => [
+  primaryKey({ columns: [t.season, t.round] }),
+  foreignKey({ columns: [t.season, t.round], foreignColumns: [raceWeekends.season, raceWeekends.round] }),
+]);

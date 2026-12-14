@@ -15,6 +15,13 @@
       "when": 1797166495718,
       "tag": "0001_daily-sync-cancellations",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797192538498,
+      "tag": "0002_square_retro_girl",
+      "breakpoints": true
     }
   ]
 }

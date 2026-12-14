@@ -10,6 +10,7 @@ import {
   MessageSquare,
   Trophy,
 } from "lucide-react";
+import { intelligenceHrefFromPage } from "@/lib/ai/context";
 import { cn } from "@/lib/utils";
 
 const links = [
@@ -35,7 +36,7 @@ export function Navigation({ mobile = false }: { mobile?: boolean }) {
         return (
           <Link
             key={href}
-            href={href}
+            href={href === "/ai" ? intelligenceHrefFromPage(pathname) : href}
             aria-current={active ? "page" : undefined}
             className={cn(
               "relative flex items-center text-muted-foreground transition-colors hover:text-foreground",

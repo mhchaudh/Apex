@@ -22,6 +22,9 @@ export function presentCalendar(
     id: race.round === null ? `meeting-${race.meetingKey}` : `${race.season}-${race.round}`,
     name: race.name,
     circuit: race.circuit.name,
+    circuitId: resolveCircuitId(race.circuit.circuitId, race.circuitKey),
+    coordinates: race.circuit.latitude !== null && race.circuit.longitude !== null
+      ? { latitude: race.circuit.latitude, longitude: race.circuit.longitude } : undefined,
     circuitLengthKm: circuitLengthKm(resolveCircuitId(race.circuit.circuitId, race.circuitKey), race.season),
     location: [race.circuit.locality, race.circuit.country].filter(Boolean).join(", "),
     round: race.round,

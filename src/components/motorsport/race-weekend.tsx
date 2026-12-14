@@ -1,5 +1,6 @@
 "use client";
 
+import { AskIntelligenceLink } from "@/components/motorsport/ask-intelligence-link";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { ArrowLeft } from "lucide-react";
@@ -7,6 +8,8 @@ import { useSeason } from "@/components/preview/season-provider";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { RaceStrategyData } from "@/lib/strategy/stints";
 import type { RaceTimelineEvent } from "@/lib/timeline/race-events";
+import { CompletedRaceRecap } from "./race-recap";
+import { UpcomingRacePreview } from "./upcoming-race-preview";
 import { RaceTimeline } from "./race-timeline";
 import { RaceStrategy } from "./race-strategy";
 import { constructorProfileHref, type PodiumPlace, type Race } from "@/data/seasons";
@@ -234,7 +237,7 @@ function Results({ rows, path, selectedSession, sessionOptions, teamHref }: {
   );
 }
 
-export function RaceWeekend({ seasonId, race, section, places, results, weather, selectedSession, sessionOptions, strategy, timeline }: {
+export function RaceWeekend({ seasonId, race, section, places, results, weather, selectedSession, sessionOptions, strategy, timeline, previewAvailable }: {
   seasonId: string;
   race: Race | undefined;
   section: string;
@@ -245,6 +248,7 @@ export function RaceWeekend({ seasonId, race, section, places, results, weather,
   weather: WeekendWeather;
   strategy: RaceStrategyData | null;
   timeline: RaceTimelineEvent[];
+  previewAvailable: boolean;
 }) {
   const { selectSeason } = useSeason();
   const path = race ? `/calendar/${seasonId}/${race.id}` : "/calendar";
@@ -271,9 +275,10 @@ export function RaceWeekend({ seasonId, race, section, places, results, weather,
               {isSprintWeekend(race) && <span className="text-primary">Sprint weekend</span>}
             </p>
             <h1 className="mt-2 font-display text-5xl leading-none font-bold sm:text-7xl">{race.name}</h1>
+            <AskIntelligenceLink context={{ season: seasonId, race: race.id }} />
           </header>
           <nav aria-label="Race weekend sections" className="flex flex-wrap gap-x-4 border-b sm:gap-x-8">
-            {sections.map(item => (
+            {(previewAvailable ? [...sections, { id: "preview", label: "Preview" }] : sections).map(item => (
               <Link key={item.id} href={item.id === "overview" ? path : `${path}?section=${item.id}`}
                 prefetch={false} scroll={false} aria-current={item.id === section ? "page" : undefined}
                 className="inline-flex min-h-11 items-center border-b-2 border-transparent text-sm font-semibold text-muted-foreground hover:text-foreground aria-[current=page]:border-primary aria-[current=page]:text-foreground">
@@ -285,6 +290,9 @@ export function RaceWeekend({ seasonId, race, section, places, results, weather,
             <div className="grid items-start gap-x-10 gap-y-7 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
               <div className="space-y-7">
                 {(race.status === "completed" || places.length > 0) && <Podium places={places} teamHref={teamHref} />}
+                {race.status === "completed" && race.round !== null && (
+                  <CompletedRaceRecap key={race.id} season={seasonId} race={race.id} />
+                )}
                 <WeekendSchedule race={race} weather={weather} />
               </div>
               <section aria-labelledby="weekend-circuit" className="flex min-w-0 flex-col items-center border-t py-6 text-center lg:self-stretch lg:justify-center lg:py-8">
@@ -297,6 +305,7 @@ export function RaceWeekend({ seasonId, race, section, places, results, weather,
               </section>
             </div>
           )}
+          {section === "preview" && previewAvailable && <UpcomingRacePreview key={race.id} season={seasonId} race={race.id} />}
           {section === "results" && <Results rows={results} path={path} selectedSession={selectedSession} sessionOptions={sessionOptions} teamHref={teamHref} />}
           {section === "strategy" && (strategy ? <RaceStrategy key={race.id} data={strategy} /> : (
             <EmptyState title="Tyre strategy unavailable" description={race.status === "completed"

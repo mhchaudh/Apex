@@ -114,6 +114,37 @@ function cautionWindows(events: ControlSample[]) {
   return [...windows, ...Array.from(open.values(), start => ({ start, end: Infinity }))];
 }
 
+function selectCleanLaps(
+  samples: StrategySamples, number: number, windows: ReturnType<typeof cautionWindows> | null,
+): LapSample[] {
+  if (!windows || !samples.pits || !samples.laps) return [];
+  const pitLaps = new Set(samples.pits.filter(stop => stop.driverNumber === number).map(stop => stop.lapNumber));
+  const freshStintLaps = new Set(samples.stints.filter(stint => stint.driverNumber === number && stint.stintNumber > 1)
+    .map(stint => stint.firstLap));
+  return samples.laps.filter(lap => {
+    if (lap.driverNumber !== number || lap.lapNumber <= 1 || lap.pitOutLap !== false ||
+      pitLaps.has(lap.lapNumber) || freshStintLaps.has(lap.lapNumber)) return false;
+    const start = Date.parse(lap.startsAt ?? "");
+    const seconds = lap.durationSeconds;
+    return Number.isFinite(start) && seconds !== null && Number.isFinite(seconds) && seconds > 0 &&
+      !windows.some(window => start < window.end && start + seconds * 1000 > window.start);
+  });
+}
+
+export function compareStintPace(samples: StrategySamples, stint: StintSample) {
+  const windows = samples.messages?.length ? cautionWindows(samples.messages) : null;
+  const { firstLap, lastLap } = stint;
+  if (firstLap === null || lastLap === null) return null;
+  const laps = Array.from(new Map(selectCleanLaps(samples, stint.driverNumber, windows)
+    .filter(lap => lap.lapNumber >= firstLap && lap.lapNumber <= lastLap)
+    .map(lap => [lap.lapNumber, lap])).values()).sort((a, b) => a.lapNumber - b.lapNumber);
+  if (laps.length < 6) return null;
+  const early = averagePace(laps.slice(0, 3)).seconds;
+  const late = averagePace(laps.slice(-3)).seconds;
+  if (early === null || late === null) return null;
+  return { early, late, change: late - early, sampleSize: 3 };
+}
+
 export function buildRaceStrategy(samples: StrategySamples, classification: DriverIdentity[]) {
   const identities = new Map(classification.map(driver => [driver.number, driver]));
   const recordedNumbers = new Set([...samples.stints, ...(samples.pits ?? [])].map(row => row.driverNumber));
@@ -129,16 +160,7 @@ export function buildRaceStrategy(samples: StrategySamples, classification: Driv
     const pitEvents = samples.pits ? Array.from(new Map(samples.pits.filter(row => row.driverNumber === number)
       .map(row => [`${row.lapNumber}:${row.timestamp}`, row])).values())
       .sort((a, b) => a.lapNumber - b.lapNumber || Date.parse(a.timestamp) - Date.parse(b.timestamp)) : null;
-    const pitLaps = new Set(pitEvents?.map(row => row.lapNumber));
-    const cleanLaps = windows && pitEvents ? samples.laps?.filter(lap => {
-      if (lap.driverNumber !== number || lap.lapNumber <= 1 || lap.pitOutLap !== false ||
-          pitLaps.has(lap.lapNumber) || raw.some(stint => stint.stintNumber > 1 && stint.firstLap === lap.lapNumber)) return false;
-      const start = Date.parse(lap.startsAt ?? "");
-      const seconds = lap.durationSeconds;
-      if (!Number.isFinite(start) || seconds === null || !Number.isFinite(seconds) || seconds <= 0) return false;
-      const end = start + seconds * 1000;
-      return !windows.some(window => start < window.end && end > window.start);
-    }) ?? [] : [];
+    const cleanLaps = selectCleanLaps(samples, number, windows);
     const stints = raw.map(row => {
       const { firstLap, lastLap } = row;
       const length = firstLap !== null && lastLap !== null && firstLap >= 1 && lastLap >= firstLap

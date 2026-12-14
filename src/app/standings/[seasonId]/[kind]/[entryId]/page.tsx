@@ -1,3 +1,4 @@
+import { AskIntelligenceLink } from "@/components/motorsport/ask-intelligence-link";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { SeasonProfileBack } from "@/components/motorsport/driver-profile-media";
@@ -82,6 +83,7 @@ export default async function ChampionshipProfile({ params, searchParams }: {
               {principal.role}
             </p>
           )}
+          <AskIntelligenceLink context={{ season: seasonId, constructorId: team.id }} />
         </header>
         <dl className="flex flex-wrap gap-x-6 gap-y-4 border-b py-4 sm:gap-x-10">
           {stats.map(stat => (

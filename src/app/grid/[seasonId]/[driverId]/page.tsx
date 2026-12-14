@@ -1,3 +1,4 @@
+import { AskIntelligenceLink } from "@/components/motorsport/ask-intelligence-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SeasonProfileBack, ProfilePortrait } from "@/components/motorsport/driver-profile-media";
@@ -65,6 +66,7 @@ export default async function DriverProfilePage({ params, searchParams }: {
           </div>
           {profile.portraits.length > 0 && <ProfilePortrait sources={profile.portraits} name={profile.name} />}
         </header>
+        <AskIntelligenceLink context={{ season: seasonId, driver: driverId }} />
         <dl className="flex flex-wrap gap-x-6 gap-y-4 border-b py-4 sm:gap-x-10">
           {stats.map(stat => (
             <div key={stat.label}>

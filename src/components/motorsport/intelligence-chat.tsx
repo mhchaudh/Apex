@@ -1,25 +1,20 @@
 "use client";
 
-import { ArrowRight, ArrowUp, RotateCcw, Square } from "lucide-react";
+import { ArrowUp, RotateCcw, Square } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSeason } from "@/components/preview/season-provider";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { latestAiContext, parseAiContext, type AiContext } from "@/lib/ai/context";
 import { isChatMessage, maxPromptLength, recentContext, type ChatEvent, type ChatMessage } from "@/lib/ai/conversation";
 
 const storageKey = "apex-intelligence-conversation-v1";
 const maxStoredMessages = 100;
-const suggestions = [
-  "How does an undercut work?",
-  "What changes during a virtual safety car?",
-  "What can speed and throttle traces tell me about a lap?",
-  "Who won the latest Grand Prix?",
-];
 const subscribe = () => () => {};
 
-function loadHistory(): ChatMessage[] {
+function loadHistory(key: string): ChatMessage[] {
   try {
-    const raw = localStorage.getItem(storageKey);
+    const raw = localStorage.getItem(key);
     if (!raw || raw.length > 1_000_000) return [];
     const history: unknown = JSON.parse(raw);
     if (!Array.isArray(history) || !history.every((message, index) =>
@@ -52,7 +47,10 @@ async function readAnswer(response: Response, update: (answer: string) => void) 
         if (!line) continue;
         const event: ChatEvent = JSON.parse(line);
         if (event.type === "error") throw new Error(event.message);
-        if (event.type === "done" && answer.trim()) return { content: answer, ...(event.grounded ? { grounded: true as const } : {}) };
+        if (event.type === "done" && answer.trim()) {
+          const context = parseAiContext(event.context);
+          return { content: answer, ...(event.grounded ? { grounded: true as const, ...(context ? { context } : {}) } : {}) };
+        }
         if (event.type === "text") {
           answer += event.text;
           update(answer);
@@ -66,15 +64,20 @@ async function readAnswer(response: Response, update: (answer: string) => void) 
   }
 }
 
-export function IntelligenceChat() {
+export function IntelligenceChat({ pageContext }: { pageContext?: AiContext }) {
   const ready = useSyncExternalStore(subscribe, () => true, () => false);
   if (!ready) return <p role="status" className="py-6 text-sm text-muted-foreground">Loading conversation…</p>;
-  return <Conversation />;
+  const key = pageContext ? `${storageKey}:${pageContext.season}:${pageContext.race ?? ""}:${pageContext.driver ?? ""}:${pageContext.constructorId ?? ""}` : storageKey;
+  return <Conversation key={key} storage={key} pageContext={pageContext} />;
 }
 
-function Conversation() {
-  const { season } = useSeason();
-  const [history, setHistory] = useState(loadHistory);
+function Conversation({ storage, pageContext }: { storage: string; pageContext?: AiContext }) {
+  const { season, seasons } = useSeason();
+  const pageSeason = seasons.find(item => item.id === pageContext?.season);
+  const subject = pageSeason?.races.find(item => item.id === pageContext?.race)?.name
+    ?? pageSeason?.drivers.find(item => item.id === pageContext?.driver)?.name
+    ?? pageSeason?.teams.find(item => item.id === pageContext?.constructorId)?.name;
+  const [history, setHistory] = useState(() => loadHistory(storage));
   const [input, setInput] = useState("");
   const [partial, setPartial] = useState("");
   const [error, setError] = useState("");
@@ -94,8 +97,8 @@ function Conversation() {
     const retained = next.slice(Math.max(0, Math.ceil((next.length - maxStoredMessages) / 2) * 2));
     setHistory(retained);
     try {
-      if (retained.length) localStorage.setItem(storageKey, JSON.stringify(retained));
-      else localStorage.removeItem(storageKey);
+      if (retained.length) localStorage.setItem(storage, JSON.stringify(retained));
+      else localStorage.removeItem(storage);
     } catch {
       // The current conversation is still available if storage is blocked.
     }
@@ -134,7 +137,7 @@ function Conversation() {
       const response = await fetch("/api/ai", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: recentContext(next), season: season.id }),
+        body: JSON.stringify({ messages: recentContext(next), season: season.id, pageContext, threadContext: latestAiContext(next) }),
         signal: controller.signal,
       });
       if (controller.signal.aborted) return;
@@ -158,7 +161,7 @@ function Conversation() {
   const last = history.at(-1);
   const empty = history.length === 0;
   const messageForm = (
-    <form className={empty ? "min-w-0 md:col-start-1 md:row-start-1" : "border-t pt-4"} onSubmit={event => {
+    <form className={empty ? "min-w-0" : "border-t pt-4"} onSubmit={event => {
       event.preventDefault();
       void send(input);
     }}>
@@ -187,12 +190,13 @@ function Conversation() {
           </button>
         )}
       </div>
-      <p className="mt-2 text-xs text-muted-foreground">History is saved in this browser. Questions are sent to Gemini.</p>
+      {subject && <p className="mt-2 text-sm text-muted-foreground">{pageSeason?.id} · {subject}</p>}
+      <p className="mt-2 text-xs text-muted-foreground">History is saved in this browser. General questions go to Gemini.</p>
     </form>
   );
 
   return (
-    <div className={empty ? "grid gap-7 border-t pt-5 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:gap-10 md:pt-7" : "space-y-4"}>
+    <div className={empty ? "border-t pt-5 md:pt-7" : "space-y-4"}>
       {!empty && (
         <>
           <div className="flex justify-end border-y py-1">
@@ -220,21 +224,6 @@ function Conversation() {
         </button>
       )}
       {messageForm}
-      {empty && (
-        <div className="min-w-0 md:col-start-2 md:row-start-1">
-          <h2 className="font-display text-2xl leading-none font-semibold">Suggested questions</h2>
-          <ul className="mt-3 divide-y border-y">
-            {suggestions.map(question => (
-              <li key={question}>
-                <button type="button" onClick={() => void send(question)}
-                  className="group flex min-h-12 w-full items-center justify-between gap-3 py-2 text-left text-sm hover:text-primary">
-                  {question} <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground group-hover:text-primary" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
     </div>
   );
 }

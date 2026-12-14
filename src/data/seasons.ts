@@ -5,6 +5,8 @@ export type Race = {
   name: string;
   circuit: string;
   circuitLengthKm?: number;
+  circuitId?: string;
+  coordinates?: { latitude: number; longitude: number };
   location: string;
   country?: string | null;
   meetingKey?: number;
