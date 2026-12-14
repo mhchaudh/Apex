@@ -1,50 +1,77 @@
-# APEX
+<h1 align="center"><img src="readme-assets/title.svg" alt="APEX" width="100%"></h1>
 
-I built APEX to follow Formula 1. I wanted to check the start time for the next race, then come back on Sunday evening and see where the drivers made up time.
+<p align="center">
+  <a href="https://apex-dusky-five.vercel.app/">Live site</a> &nbsp;·&nbsp;
+  <a href="#features">Features</a> &nbsp;·&nbsp;
+  <a href="#setup">Setup</a> &nbsp;·&nbsp;
+  <a href="#checks">Checks</a>
+</p>
 
-**[Open APEX](https://apex-dusky-five.vercel.app/)** &nbsp; · &nbsp; [Compare laps](https://apex-dusky-five.vercel.app/insights) &nbsp; · &nbsp; [Tyre strategy](https://apex-dusky-five.vercel.app/calendar/2026/2026-5?section=strategy)
+**APEX** is a Formula 1 web app for following a season and reviewing individual race weekends. It connects the calendar, championship tables and driver profiles to the results and telemetry behind them.
 
-## Where did Russell find 0.681 seconds?
+## Features
 
-On lap 10 of the 2026 Canadian Grand Prix, George Russell was quicker than Max Verstappen in all three sectors. Just over half the gap came in sector two, where Russell gained **0.347 seconds**.
+| View | What's included |
+| --- | --- |
+| [Calendar](https://apex-dusky-five.vercel.app/calendar) | Session times, circuit details, forecasts and race previews |
+| [Race weekend](https://apex-dusky-five.vercel.app/calendar/2026/2026-5?section=strategy) | Session results, race recaps, event timelines, tyre stints and pit stops |
+| [Championship](https://apex-dusky-five.vercel.app/standings) | Driver and constructor standings by round, points progression and season profiles |
+| [Insights](https://apex-dusky-five.vercel.app/insights) | Sector times and two-lap comparisons of speed, throttle, braking and gear |
+| [APEX Intelligence](https://apex-dusky-five.vercel.app/ai) | Questions about specific races, driver comparisons and general F1 explanations |
 
-[![APEX comparing Russell and Verstappen on lap 10 in Canada, with sector times and traces for speed, throttle, braking and gear](readme-assets/canada-lap-10.png)](https://apex-dusky-five.vercel.app/insights)
+<details>
+<summary><strong>Screenshot and example</strong> · Telemetry at the Canadian Grand Prix</summary>
 
-To try it, open **Insights**, select the 2026 Canadian Grand Prix and choose **Race**. Pick both drivers, select lap 10 for each and click **Compare laps**.
+![Russell and Verstappen on lap 10 in Montréal, with sector times and four telemetry charts](readme-assets/canada-lap-10.png)
 
-The charts line up by [elapsed time](src/lib/telemetry/sampling.ts). At the 40-second mark the cars can be at different points on the circuit. Use the sector times to measure the gap and the traces to see what each driver was doing.
+In **Insights**, select the 2026 Canadian Grand Prix, the race session and lap 10 for George Russell and Max Verstappen. The sector times show a gap of 0.681 seconds, including 0.347 seconds in sector two.
 
-## Behind the charts
+The charts [align samples by elapsed time](src/lib/telemetry/sampling.ts). At the same timestamp the cars may be at different points on the circuit.
 
-[The TypeScript importer](scripts/import-f1.mts) pulls calendars, results and standings from Jolpica F1. OpenF1 supplies historical sessions and telemetry, and Open-Meteo supplies forecasts. A daily sync updates PostgreSQL. Coverage varies by weekend.
+</details>
 
-For tyre comparisons, [the stint calculation](src/lib/strategy/stints.ts) skips the opening lap, pit laps, out-laps and periods under caution. It needs six clean laps to compare the first three with the last three.
+## Data and architecture
 
-[APEX Intelligence](https://apex-dusky-five.vercel.app/ai) can look up race data for a particular weekend and use Gemini to explain strategy and answer F1 questions.
+The Next.js app uses TypeScript, React and Recharts. [Jolpica F1 and OpenF1 clients](src/lib/f1) supply schedules, classifications and session data. [Open-Meteo](src/lib/race-preview/forecast.ts) supplies forecasts. Older races may have results without lap telemetry.
 
-## Run with demo data
+- **Storage.** Drizzle maps race data and import history to [PostgreSQL tables](src/lib/db/schema.ts). The [batch importer](src/lib/db/import.ts) can resume interrupted work. Vercel Cron runs a [daily sync](src/lib/db/daily-sync.ts).
+- **Analysis.** The [strategy calculations](src/lib/strategy/stints.ts) exclude pit laps, out-laps and caution periods when comparing pace across a tyre stint.
+- **Assistant.** Gemini uses [race data tools](src/lib/ai/tools/registry.ts) to look up results, standings and strategy for the selected weekend.
 
-Start the Next.js app with Node.js 24 and npm from the repository root.
+## Setup
+
+With Node.js 24 and npm, run these commands from the repository root.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). The demo runs without a database or API keys.
+Open [localhost:3000](http://localhost:3000). The bundled demo works without credentials.
 
 <details>
-<summary>Import historical seasons and enable Gemini</summary>
+<summary><strong>Optional configuration</strong> · Neon PostgreSQL, historical data and Gemini</summary>
 
-Copy [`.env.example`](.env.example) to `.env.local`. Set `DATABASE_URL` to a pooled Neon PostgreSQL connection string. For a separate migration connection, set `DATABASE_URL_UNPOOLED` to the direct URL.
+Copy [`.env.example`](.env.example) to `.env.local`. Set `DATABASE_URL` to the pooled Neon connection string. Use `DATABASE_URL_UNPOOLED` for a separate direct migration connection.
 
 ```sh
 npm run db:migrate
 npm run db:import -- --batch-size=2
 ```
 
-Repeat the import until it reports no remaining work. The importer records progress between batches. To enable Gemini responses, add `GEMINI_API_KEY` to `.env.local` and restart the dev server.
+Repeat the import command until no work remains. To enable model responses, set `GEMINI_API_KEY` in `.env.local` and restart the dev server.
 
 </details>
 
-I used OpenAI Codex to help connect Gemini to the race data, refine the interface and work on the importer.
+## Checks
+
+```sh
+npm run typecheck
+npm run lint
+```
+
+For a manual check, switch seasons and confirm that the calendar and standings both update.
+
+---
+
+<sub>I used OpenAI Codex to help with Gemini integration, the interface and the data importer.</sub>
